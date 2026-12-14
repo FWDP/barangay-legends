@@ -467,6 +467,10 @@
       "en": "Pagkain at Yaman (food & resources)",
       "fil": "Pagkain at Yaman"
     },
+    "gawain": {
+      "en": "Gawain (work)",
+      "fil": "Gawain"
+    },
     "depensa": {
       "en": "Depensa (defense)",
       "fil": "Depensa"
@@ -482,6 +486,38 @@
     "iba": {
       "en": "Iba pa (other)",
       "fil": "Iba pa"
+    },
+    "makesFood": {
+      "en": "Pagkain",
+      "fil": "Pagkain"
+    },
+    "makesWood": {
+      "en": "Wood",
+      "fil": "Kahoy"
+    },
+    "makesRice": {
+      "en": "Palay",
+      "fil": "Palay"
+    },
+    "makesGold": {
+      "en": "Gold",
+      "fil": "Ginto"
+    },
+    "makesSalt": {
+      "en": "Asin",
+      "fil": "Asin"
+    },
+    "makesWine": {
+      "en": "Tapay",
+      "fil": "Tapay"
+    },
+    "makesStorage": {
+      "en": "Storage",
+      "fil": "Imbakan"
+    },
+    "makesHomes": {
+      "en": "Homes",
+      "fil": "Tahanan"
     },
     "build": {
       "en": "Build",

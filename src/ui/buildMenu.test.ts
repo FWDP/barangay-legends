@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { at, content, withState } from "../engine/testUtils";
-import { BUILD_TABS, DAAN, DATU, itemsIn, missingFor, OTHER_TAB, recommended, tabOf, tabsWithNew, visibleTabs } from "./buildMenu";
+import { BUILD_TABS, DAAN, DATU, itemsIn, missingFor, OTHER_TAB, recommended, tabOf, tabOfItem, tabsWithNew, taskCard, visibleTabs } from "./buildMenu";
+import { makesLabel } from "./BuildToolbar";
+import { loadUiContent } from "./uiContent";
 
 const def = (id: string) => content.buildings.find((b) => b.id === id)!;
 
@@ -71,5 +73,32 @@ describe("recommended", () => {
     // A locked building is never pointed at.
     const early = withState({ villagers: 3, gawainDone: content.quests.slice(0, 7).map((q) => q.id) });
     expect([...recommended(early, content, null)].every((id) => id === DAAN || content.buildings.find((b) => b.id === id)!.unlock.start || early.villagers >= (content.buildings.find((b) => b.id === id)!.unlock.villagers ?? 0))).toBe(true);
+  });
+});
+
+describe("toolbar that matches how people think", () => {
+  it("the Woodcutter Camp (and Balangay Dock) are work, not food; the Kamalig stays with food storage", () => {
+    expect(tabOfItem(content, "woodcutter-camp")).toBe("gawain");
+    expect(tabOfItem(content, "balangay-dock")).toBe("gawain");
+    expect(tabOfItem(content, "kamalig")).toBe("pagkain");
+    // The valued goods still come last in Pagkain at Yaman.
+    expect(itemsIn(content, "pagkain").slice(-2)).toEqual(["palayan", "asinan"]);
+  });
+
+  it("brings the current task's card into view", () => {
+    expect(taskCard(withState({ gawainDone: ["forage", "first-kubo"] }), content)).toBe("gabihan");
+    expect(taskCard(withState({ gawainDone: ["forage", "first-kubo", "first-gabihan"] }), content)).toBe("woodcutter-camp");
+    // A task that isn't about building points at no card.
+    expect(taskCard(withState({ gawainDone: ["forage", "first-kubo", "first-gabihan", "first-camp"] }), content)).toBeNull();
+  });
+
+  it("says under each card's name what it makes", () => {
+    const game = loadUiContent(content).game;
+    const def = (id: string) => content.buildings.find((b) => b.id === id)!;
+    expect(makesLabel(def("gabihan"), game, "en")).toBe("Pagkain");
+    expect(makesLabel(def("woodcutter-camp"), game, "fil")).toBe("Kahoy");
+    expect(makesLabel(def("fishing-dock"), game, "en")).toBe("Pagkain · Gold");
+    expect(makesLabel(def("bahay-kubo"), game, "en")).toBe("Homes");
+    expect(makesLabel(def("kamalig"), game, "en")).toBe("Storage");
   });
 });

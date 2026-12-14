@@ -8,7 +8,7 @@ import { activeJobs, affordableTiles, borrowedWorkers, canSelect, clearingCrews,
 import { BarangayMap } from "./BarangayMap";
 import { BuildingMenu, DemolishDialog, UndoBar, type MenuTarget } from "./BuildingActions";
 import { BuildToolbar } from "./BuildToolbar";
-import { recommended } from "./buildMenu";
+import { recommended, taskCard } from "./buildMenu";
 import { latestReportId, OfferBar, ReportDialog, unseenReport, VictoryDialog } from "./RegionOverlays";
 import { RegionView } from "./RegionView";
 import { activeBanners, clock, EventBanner, TambuliIcon, type BannerAction } from "./EventBanners";
@@ -1343,7 +1343,8 @@ export function App() {
         <BuildToolbar
           state={state}
           content={content}
-          focus={tutorialStep ? targetCard(tutorialStep.target, state, content) : null}
+          // The card the tutorial step or the current task needs: its tab opens and it scrolls into view.
+          focus={tutorialStep ? targetCard(tutorialStep.target, state, content) : taskCard(state, content)}
           onShowCoast={() => {
             const at = nearestCoast(state.map);
             if (at) setLookAt((l) => ({ at, n: (l?.n ?? 0) + 1 }));

@@ -123,7 +123,7 @@ describe("sea travel", () => {
   it("needs a Balangay dock (Bahay ng Datu level 3) and a boat", () => {
     const dock = content.buildings.find((b) => b.id === "balangay-dock")!;
     expect(dock.unlock.datuLevel).toBe(3);
-    expect(dock.category).toBe("pagkain");
+    expect(dock.category).toBe("gawain"); // a work building, with the Woodcutter Camp
     expect(dock.placeNextTo).toEqual(["river", "sea"]);
     let s = world({ datuLevel: 3, buildings: [at("balangay-dock", 1, 2)] });
     expect(boatsFree(s)).toBe(0);

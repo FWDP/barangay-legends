@@ -6,7 +6,7 @@ import { currentTask } from "../engine/gawain";
 import { isUnlocked } from "../engine/map";
 
 /** The tabs, in order. Buildings whose category isn't one of them go under OTHER_TAB. */
-export const BUILD_TABS = ["tirahan", "pagkain", "depensa", "pananampalataya", "daan"] as const;
+export const BUILD_TABS = ["tirahan", "pagkain", "gawain", "depensa", "pananampalataya", "daan"] as const;
 export const OTHER_TAB = "iba";
 export type BuildTab = (typeof BUILD_TABS)[number] | typeof OTHER_TAB;
 /** The Daan footpath tool is not a building, but it sits in the paths tab. */
@@ -94,4 +94,15 @@ export function tabUsable(state: GameState, content: Content, tab: BuildTab): bo
     const def = content.buildings.find((b) => b.id === id);
     return !!def && isUnlocked(state, def);
   });
+}
+
+/** The build card the current Mga Gawain task asks for (one that can be built now, if any), to bring into view. */
+export function taskCard(state: GameState, content: Content): string | null {
+  const c = currentTask(state, content)?.condition;
+  if (c?.type !== "built") return null;
+  const ids = [c.building, ...(c.also ?? [])];
+  return ids.find((id) => {
+    const def = content.buildings.find((b) => b.id === id);
+    return def && isUnlocked(state, def);
+  }) ?? null;
 }

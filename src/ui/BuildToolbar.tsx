@@ -22,7 +22,7 @@ const SEEN_KEY = "barangay-legends/build-seen";
 const LONG_PRESS_MS = 450;
 const HOVER_MS = 350;
 
-const TAB_ICON: Record<BuildTab, string> = { tirahan: "🛖", pagkain: "🌾", depensa: "🛡️", pananampalataya: "", daan: "👣", iba: "🏺" };
+const TAB_ICON: Record<BuildTab, string> = { tirahan: "🛖", pagkain: "🌾", gawain: "🪓", depensa: "🛡️", pananampalataya: "", daan: "👣", iba: "🏺" };
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -74,6 +74,8 @@ interface Item {
   siteLock?: SiteLock;
   /** The labelled group it starts, if it is the first card of one (content menuGroup). */
   groupStart?: string;
+  /** What it makes, under its name ("Pagkain", "Wood"…; homes, storage). */
+  makes?: string;
   affordable: boolean;
   costLine: ReactNode;
   missing: string;
@@ -241,6 +243,7 @@ export function BuildToolbar(props: {
           ? fill(t.lockedDatu[lang], { level: b.unlock.datuLevel })
           : fill(t.locked[lang], { villagers: b.unlock.villagers ?? 0 }),
       ...(site ? { siteLock: site } : {}),
+      makes: makesLabel(b, game, lang),
       ...(b.menuGroup && b.menuGroup !== prev?.menuGroup ? { groupStart: b.menuGroup } : {}),
       affordable: open && canAfford(state, cost),
       costLine: <CostLine cost={cost} have={state.resources} />,
@@ -451,7 +454,8 @@ export function BuildToolbar(props: {
                     {it.iconUrl ? <img src={it.iconUrl} alt="" draggable={false} className="size-[1.25em]" /> : it.icon}
                   </span>
                   <span className="text-center font-display text-[12px] leading-tight text-amber-950 sm:text-sm">{it.name}</span>
-                  {it.count !== null && <span className="text-[10px] leading-tight text-stone-600 sm:text-xs">× {it.count}</span>}
+                  {it.makes && <span className="text-[10px] leading-tight font-semibold text-green-800 sm:text-[11px]">{it.makes}</span>}
+                {it.count !== null && <span className="text-[10px] leading-tight text-stone-600 sm:text-xs">× {it.count}</span>}
                   {it.datuLevel !== undefined && <span className="text-[10px] leading-tight text-stone-600 sm:text-xs">Lv {it.datuLevel}</span>}
                   <span
                     className={`mt-auto w-full rounded-md px-1 py-0.5 text-center text-[11px] leading-tight font-semibold sm:text-xs ${
@@ -608,4 +612,23 @@ function GroupDivider({ label, tip }: { label: string; tip: string }) {
       )}
     </li>
   );
+}
+
+const MAKES: Record<string, "makesFood" | "makesWood" | "makesRice" | "makesGold" | "makesSalt" | "makesWine"> = {
+  food: "makesFood",
+  wood: "makesWood",
+  rice: "makesRice",
+  gold: "makesGold",
+  salt: "makesSalt",
+  wine: "makesWine",
+};
+
+/** What a building makes, for the short label under its name: its products, else homes or storage. */
+export function makesLabel(b: BuildingDef, game: GameText, lang: Lang): string | undefined {
+  const t = game.build;
+  const made = RESOURCES.filter((r) => (b.produces?.[r] ?? 0) > 0).map((r) => t[MAKES[r]][lang]);
+  if (made.length) return made.join(" · ");
+  if ((b.housing ?? 0) > 0) return t.makesHomes[lang];
+  if (b.storage) return t.makesStorage[lang];
+  return undefined;
 }
