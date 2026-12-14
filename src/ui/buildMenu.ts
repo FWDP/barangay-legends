@@ -86,3 +86,12 @@ export function tabsWithNew(state: GameState, content: Content, seen: readonly s
   for (const id of unlockedIds(state, content)) if (!seen.includes(id)) tabs.add(tabOfItem(content, id));
   return tabs;
 }
+
+/** Can the player use anything in this tab yet (a building unlocked, the Bahay ng Datu, the Daan)? Locked tabs show as small icons. */
+export function tabUsable(state: GameState, content: Content, tab: BuildTab): boolean {
+  return itemsIn(content, tab).some((id) => {
+    if (id === DATU || id === DAAN) return true;
+    const def = content.buildings.find((b) => b.id === id);
+    return !!def && isUnlocked(state, def);
+  });
+}

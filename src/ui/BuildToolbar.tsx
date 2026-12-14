@@ -2,6 +2,7 @@
 // Details (description, bonuses, staffing) open in a popover on hover (desktop) or long-press
 // (phone), with a Build button. The row fades at its edges and shows arrows when it
 // overflows. Tabs badge newly unlocked buildings; the adviser's or task's pick glows.
+import { usePanel, useSyncedPanel } from "./panels";
 import { shoreWatched } from "../engine/defense";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { RESOURCES, type BuildingDef, type Content } from "../engine/content";
@@ -9,7 +10,7 @@ import { asCost, buildingCost, canAfford, owned, roadCost, staffedBuildings, unr
 import { isUnlocked, siteLock, type SiteLock } from "../engine/map";
 import { datuLevelNeeded, maxDatuLevel, nextDatuLevel } from "../engine/datu";
 import { datuHouseUrl, houseStyleFor } from "./datuHouseArt";
-import { DAAN, DATU, itemsIn, missingFor, tabOfItem, tabsWithNew, unlockedIds, visibleTabs, type BuildTab } from "./buildMenu";
+import { DAAN, DATU, itemsIn, tabUsable, missingFor, tabOfItem, tabsWithNew, unlockedIds, visibleTabs, type BuildTab } from "./buildMenu";
 import { bonusRuleText, costText, groveRuleText, RESOURCE_ICON } from "./format";
 import type { Lang } from "./settings";
 import { fill, type GameText } from "./uiContent";
@@ -119,13 +120,15 @@ export function BuildToolbar(props: {
   /** The Defense map (landing points and Kuta coverage) is on, and turning it on or off. */
   defenseMap?: boolean;
   onDefenseMap?: () => void;
+  /** The Defense map has just appeared (reveal.ts): it pulses for a moment. */
+  defenseFresh?: boolean;
   /** "Show connections" (the footprints on buildings joined by a Daan), in the Daan at Tulay tab. */
   showConnections?: boolean;
   onShowConnections?: (on: boolean) => void;
   /** Pan the map to the coast (a locked building that needs the sea was tapped). */
   onShowCoast?: () => void;
 }) {
-  const { state, content, game, lang, selected, onSelect, roadActive, onRoad, recommend, onUpgradeDatu, defenseMap = false, onDefenseMap, showConnections = false, onShowConnections, onShowCoast } = props;
+  const { state, content, game, lang, selected, onSelect, roadActive, onRoad, recommend, onUpgradeDatu, defenseMap = false, onDefenseMap, defenseFresh = false, showConnections = false, onShowConnections, onShowCoast } = props;
   const t = game.build;
   const tabs = visibleTabs(content);
   const [tab, setTabState] = useState<BuildTab>(() => {
@@ -260,6 +263,7 @@ export function BuildToolbar(props: {
 
   // ---------- Details popover ----------
   const [details, setDetails] = useState<{ id: string; x: number; top: number } | null>(null);
+  useSyncedPanel("build-details", details !== null, () => setDetails(null));
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pressed = useRef(false);
@@ -326,6 +330,8 @@ export function BuildToolbar(props: {
         {tabs.map((id) => {
           const active = id === tab;
           const glow = itemsIn(content, id).some((x) => recommend.has(x) && id !== tab);
+          // Nothing usable yet: a small dimmed icon with a lock, until something unlocks.
+          const locked = !tabUsable(state, content, id);
           return (
             <button
               key={id}
@@ -333,14 +339,15 @@ export function BuildToolbar(props: {
               role="tab"
               aria-selected={active}
               onClick={() => setTab(id)}
-              aria-label={`${t[id][lang]}${fresh.has(id) ? `, ${t.new[lang]}` : ""}`}
+              aria-label={`${t[id][lang]}${locked ? " 🔒" : ""}${fresh.has(id) ? `, ${t.new[lang]}` : ""}`}
               title={t[id][lang]}
               className={`relative flex shrink-0 items-center gap-1 rounded-t-lg border-2 border-b-0 px-2 py-1 text-xs font-semibold whitespace-nowrap sm:px-3 sm:text-sm ${
                 active ? "border-amber-950/60 bg-amber-100 text-amber-950" : "border-transparent bg-amber-950/25 text-amber-50 hover:bg-amber-950/40"
-              } ${glow ? "shadow-[0_0_10px_2px_rgba(250,204,21,0.8)]" : ""}`}
+              } ${glow ? "shadow-[0_0_10px_2px_rgba(250,204,21,0.8)]" : ""} ${locked && !active ? "px-1.5 opacity-60 sm:px-1.5" : ""}`}
             >
               <span aria-hidden>{id === "depensa" ? <img src={buildingArtUrl("kuta")!} alt="" draggable={false} className="inline-block size-[1.15em] align-[-0.2em]" /> : id === "pananampalataya" ? <img src={DAMBANA_ART} alt="" draggable={false} className="inline-block size-[1.15em] align-[-0.2em]" /> : TAB_ICON[id]}</span>
-              <span className={active ? "" : "hidden sm:inline"}>{t[id][lang].replace(/ \(.*\)$/, "")}</span>
+              <span className={active ? "" : locked ? "hidden" : "hidden sm:inline"}>{t[id][lang].replace(/ \(.*\)$/, "")}</span>
+              {locked && !active && <span aria-hidden className="text-[9px] leading-none">🔒</span>}
               {fresh.has(id) && <span aria-hidden className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-amber-50 bg-red-600" />}
             </button>
           );
@@ -464,7 +471,7 @@ export function BuildToolbar(props: {
                 onClick={onDefenseMap}
                 className={`game-btn mat-card flex h-full w-[5rem] flex-col items-center gap-0.5 border-2 px-1 pt-1.5 pb-1 text-stone-800 shadow-md sm:w-[6.6rem] ${
                   defenseMap ? "-translate-y-1 border-amber-500 ring-4 ring-amber-300" : "border-amber-900/70"
-                }`}
+                } ${defenseFresh ? "ring-4 ring-amber-300 motion-safe:animate-pulse" : ""}`}
               >
                 <span aria-hidden className="text-3xl leading-none sm:text-4xl">
                   <img src={buildingArtUrl("kuta")!} alt="" draggable={false} className="size-[1.25em]" />
@@ -559,9 +566,9 @@ export function BuildToolbar(props: {
  * with its reason on hover or tap.
  */
 function GroupDivider({ label, tip }: { label: string; tip: string }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen, ref] = usePanel<HTMLLIElement>("build-group", { outside: true });
   return (
-    <li className="relative flex shrink-0 items-stretch" data-build-group>
+    <li ref={ref} className="relative flex shrink-0 items-stretch" data-build-group>
       <button
         type="button"
         aria-expanded={open}

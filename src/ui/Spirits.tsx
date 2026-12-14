@@ -1,6 +1,7 @@
 // Worship and the spirits on screen: the Dambana (tradition, offerings, rituals, asking
 // permission), the Aklat ng Alamat, the Forest Balance leaf, and the bars for the beings who
 // come on their own (the Bakunawa eclipse, the tigbalang's riddle, the balete spirit's prank).
+import { usePanel } from "./panels";
 import { useEffect, useRef, useState } from "react";
 import { RESOURCES, type Content, type Resource } from "../engine/content";
 import { aklatEntry, aklatProgress } from "../engine/aklat";
@@ -33,12 +34,12 @@ export const forestIcon = (balance: number) => (balance >= 60 ? "🍃" : balance
 
 /** Forest Balance as a small leaf chip with a tap/hover tooltip. */
 export function ForestChip({ state, content, game, lang }: { state: GameState; content: Content; game: GameText; lang: Lang }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen, ref] = usePanel<HTMLDivElement>("hud-tip", { outside: true });
   const b = Math.round(state.forest.balance);
   const label = forestText(state, content, game, lang);
   const tone = state.forest.stage === 2 ? "bg-red-900/60" : state.forest.stage === 1 ? "bg-amber-800/60" : "bg-black/25";
   return (
-    <div className="group relative">
+    <div ref={ref} className="group relative">
       <button
         type="button"
         aria-label={label}

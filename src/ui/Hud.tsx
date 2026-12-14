@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { usePanel } from "./panels";
+import type { HudItem } from "./reveal";
 import { FOOD_GROUPS, RESOURCES, type Content, type Resource } from "../engine/content";
 import { foodCaps } from "../engine/food";
 import { isHungry, seasonAt } from "../engine/events";
@@ -45,8 +47,12 @@ export function Hud(props: {
   stockpile?: StockpileText;
   mood?: MoodText;
   food?: FoodText;
+  /** Which advanced items show yet, and which just appeared (reveal.ts); all of them without it. */
+  reveal?: { shown: Record<HudItem, boolean>; fresh: Set<HudItem> };
 }) {
   const { state, content, game, lang, children, level, day, tradeHeld = false } = props;
+  const shows = (item: HudItem) => props.reveal?.shown[item] ?? true;
+  const fresh = (item: HudItem) => props.reveal?.fresh.has(item) ?? false;
   const r = rates(state, content);
   const n = notes(state, content);
   const working = buildingWorkers(state, content).reduce((a, b) => a + b, 0);
@@ -63,6 +69,8 @@ export function Hud(props: {
   const how = (res: Resource) => ({ how: game.howToGet[res][lang], empty: game.howToGet.empty[lang] });
   const salt = <ResourceChip resource="salt" amount={state.resources.salt} rates={r} note={null} cap={foodCaps(state, content).salt} full={props.full} {...how("salt")} />;
   const wine = <ResourceChip resource="wine" amount={state.resources.wine} rates={r} note={null} {...how("wine")} />;
+  const saltNested = <ResourceChip resource="salt" amount={state.resources.salt} rates={r} note={null} cap={foodCaps(state, content).salt} full={props.full} {...how("salt")} nested />;
+  const wineNested = <ResourceChip resource="wine" amount={state.resources.wine} rates={r} note={null} {...how("wine")} nested />;
 
   // Above the map's notices (z-30), so a resource's tip isn't hidden under a boat or raid bar.
   return (
@@ -105,14 +113,22 @@ export function Hud(props: {
           {wine}
           <WarriorChip state={state} content={content} game={game} lang={lang} />
           <HappinessChip state={state} content={content} mood={mood} />
-          <ForestChip state={state} content={content} game={game} lang={lang} />
-          <SeasonChip state={state} content={content} game={game} lang={lang} />
+          {shows("forest") && (
+            <NewPulse on={fresh("forest")} label={game.build.new[lang]}>
+              <ForestChip state={state} content={content} game={game} lang={lang} />
+            </NewPulse>
+          )}
+          {shows("season") && (
+            <NewPulse on={fresh("season")} label={game.build.new[lang]}>
+              <SeasonChip state={state} content={content} game={game} lang={lang} />
+            </NewPulse>
+          )}
           <StatusIcons state={state} content={content} game={game} lang={lang} tradeHeld={tradeHeld} />
         </div>
       </div>
       {/* Controls: right of the first row, at the far right in one row. The "⋯" chip holds the secondary items on phones. */}
       <div className="order-2 flex shrink-0 items-center gap-1 sm:gap-1.5 min-[1920px]:order-3">
-        <MoreChip state={state} content={content} game={game} lang={lang} mood={mood} tradeHeld={tradeHeld} extra={<>{salt}{wine}</>} />
+        <MoreChip state={state} content={content} game={game} lang={lang} mood={mood} tradeHeld={tradeHeld} extra={<>{saltNested}{wineNested}</>} shows={shows} />
         {children}
       </div>
     </header>
@@ -121,11 +137,11 @@ export function Hud(props: {
 
 /** The barangay's name, cut short to fit; tapping it shows the whole name and its ruler. */
 function NameChip({ state, content, game, lang }: { state: GameState; content: Content; game: GameText; lang: Lang }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen, ref] = usePanel<HTMLDivElement>("hud-tip", { outside: true });
   const name = state.barangay.name || "Barangay Legends";
   const full = state.barangay.datu ? fill(game.hud.nameTip[lang], { name, ruler: `${rulerTitle(state, content)} ${state.barangay.datu}` }) : name;
   return (
-    <div className="group relative min-w-0">
+    <div ref={ref} className="group relative min-w-0">
       <button
         type="button"
         aria-label={full}
@@ -176,9 +192,9 @@ function warriorText(state: GameState, content: Content, game: GameText, lang: L
  * On phones, the "⋯" chip: it opens a list of the secondary items (happiness, Forest Balance,
  * season, Mandirigma, Asin and Tapay, status icons). A dot shows when one of them needs a look.
  */
-function MoreChip(props: { state: GameState; content: Content; game: GameText; lang: Lang; mood: MoodText; tradeHeld: boolean; extra: ReactNode }) {
+function MoreChip(props: { state: GameState; content: Content; game: GameText; lang: Lang; mood: MoodText; tradeHeld: boolean; extra: ReactNode; shows: (item: HudItem) => boolean }) {
   const { state, content, game, lang, mood, tradeHeld } = props;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = usePanel("hud-more");
   const statuses = statusIcons(state, content, lang, tradeHeld);
   const season = seasonAt(content, state.time);
   const warriors = state.warriors > 0 || warriorCap(state, content) > 0 ? warriorText(state, content, game, lang) : null;
@@ -218,8 +234,8 @@ function MoreChip(props: { state: GameState; content: Content; game: GameText; l
             <p className="mb-1.5 font-display text-sm text-amber-200">{game.hud.moreTitle[lang]}</p>
             <ul className="space-y-1.5 leading-snug">
               {row("mood", moodFace(state.happiness), `${happinessText(state, content, mood)} ${mood.tip}`)}
-              {row("forest", forestIcon(state.forest.balance), forestText(state, content, game, lang), state.forest.stage > 0 ? "text-amber-300" : "")}
-              {season && row("season", season.season.icon, `${fill(game.hud.season[lang], { name: season.season.name, time: clock(season.remaining) })}. ${season.season.description}`)}
+              {props.shows("forest") && row("forest", forestIcon(state.forest.balance), forestText(state, content, game, lang), state.forest.stage > 0 ? "text-amber-300" : "")}
+              {season && props.shows("season") && row("season", season.season.icon, `${fill(game.hud.season[lang], { name: season.season.name, time: clock(season.remaining) })}. ${season.season.description}`)}
               {warriors && row("warriors", "⚔️", warriors.join(" "), called ? "text-red-200" : "")}
               {statuses.map((s) => row(s.id, s.icon, statusText(s.id, s.detail, game, lang)))}
             </ul>
@@ -269,12 +285,12 @@ function happinessText(state: GameState, content: Content, mood: MoodText): stri
 
 /** Happiness: a face and the number; the tooltip says what raises or lowers it. */
 function HappinessChip({ state, content, mood }: { state: GameState; content: Content; mood: MoodText }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen, ref] = usePanel<HTMLDivElement>("hud-tip", { outside: true });
   const h = Math.round(state.happiness);
   const face = moodFace(state.happiness);
   const label = happinessText(state, content, mood);
   return (
-    <div className="group relative">
+    <div ref={ref} className="group relative">
       <button
         type="button"
         aria-label={label}
@@ -321,7 +337,7 @@ function SeasonChip({ state, content, game, lang }: { state: GameState; content:
 
 /** A HUD chip. With a `tip`, tapping it (or hovering, on desktop) shows the tip. */
 function Chip(props: { icon: ReactNode; label: string; title?: string; tip?: ReactNode; tone?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen, ref] = usePanel<HTMLDivElement>("hud-tip", { outside: true });
   const body = (
     <>
       <span className="text-base leading-none sm:text-xl" aria-hidden>
@@ -339,7 +355,7 @@ function Chip(props: { icon: ReactNode; label: string; title?: string; tip?: Rea
     );
   }
   return (
-    <div className="group relative min-w-0">
+    <div ref={ref} className="group relative min-w-0">
       <button type="button" className={`${look} cursor-help`} aria-label={props.label} aria-expanded={open} onClick={() => setOpen((o) => !o)} onBlur={() => setOpen(false)}>
         {body}
       </button>
@@ -413,6 +429,8 @@ function ResourceChip(props: {
   extra?: ReactNode;
   /** How to get it (content/ui.json howToGet), and the words for having none. */
   how?: string;
+  /** Inside the "⋯" list: its tip opens there without closing the list. */
+  nested?: boolean;
   empty?: string;
 }) {
   const { resource, amount, rates, note, cap, soft, stop, stockpile } = props;
@@ -421,13 +439,16 @@ function ResourceChip(props: {
   const stopped = slow && stop !== undefined && amount >= stop;
   const words = props.full ?? { label: "full", tip: "Full: raise a Kamalig to store more, or spend rice." };
   const full = cap !== undefined && amount >= cap;
-  const [open, setOpen] = useState(false);
+  // On the bus, except inside the "⋯" list (opening it there would close the list it sits in).
+  const [busOpen, setBusOpen, ref] = usePanel<HTMLDivElement>("hud-tip", { outside: true });
+  const [localOpen, setLocalOpen] = useState(false);
+  const [open, setOpen] = props.nested ? [localOpen, setLocalOpen] : [busOpen, setBusOpen];
   const net = rates.net[resource];
   const rateColor = net === 0 ? "text-amber-200/80" : net > 0 ? "text-lime-300" : "text-red-300";
   const tipId = `rate-${resource}`;
 
   return (
-    <div className="group relative" data-resource={resource}>
+    <div ref={props.nested ? undefined : ref} className="group relative" data-resource={resource}>
       <button
         type="button"
         className={`flex h-9 w-full cursor-help items-center justify-center gap-1 rounded-lg bg-black/25 px-1 text-amber-50 shadow-inner sm:h-10 sm:gap-1.5 sm:px-2 md:min-w-[5.5rem] md:justify-start ${none ? "opacity-55" : ""}`}
@@ -474,5 +495,18 @@ function ResourceChip(props: {
         )}
       </div>
     </div>
+  );
+}
+
+/** A HUD item that has just appeared: a pulsing ring and a small "New!" for a few seconds. */
+export function NewPulse({ on, label, children }: { on: boolean; label: string; children: ReactNode }) {
+  if (!on) return <>{children}</>;
+  return (
+    <span className="relative block rounded-lg ring-2 ring-amber-300 motion-safe:animate-pulse">
+      {children}
+      <span aria-hidden className="pointer-events-none absolute -top-2 -right-1 z-10 rounded-full bg-amber-300 px-1 text-[9px] leading-tight font-bold text-amber-950 shadow">
+        {label}!
+      </span>
+    </span>
   );
 }

@@ -21,7 +21,7 @@ import { defenseReasonLine, raidBannerText } from "./defenseText";
 import { FloatLayer, spawnFloat } from "./floats";
 import { baleteWarning, bonusRuleText, costText, groveRuleText, RESOURCE_ICON } from "./format";
 import { automationStarted, GatherButtons } from "./GatherButtons";
-import { Hud, MapCorner } from "./Hud";
+import { Hud, NewPulse, MapCorner } from "./Hud";
 import { SettingsMenu } from "./SettingsMenu";
 import { AdvisorBubble, useAdvisor } from "./Advisor";
 import { HelpPanel } from "./HelpPanel";
@@ -58,6 +58,8 @@ import { localRanking, RankingDialog } from "./Ranking";
 import { Celebration } from "./Celebration";
 import { ReportDialog as ProblemReportDialog, SaveDialog } from "./SaveTools";
 import { PersistNotice } from "./PersistNotice";
+import { useOpenPanel, useSyncedPanel } from "./panels";
+import { useHudReveal } from "./reveal";
 import { fill, type GameText } from "./uiContent";
 import { buildingIcon, burialLook } from "./buildingArt";
 import { honorificFor, householdOf, rulerTitle } from "../engine/household";
@@ -879,6 +881,17 @@ export function App() {
     if (muted) sfx.click(); // just unmuted: confirm with a tick
   };
 
+  // One thing at a time (panels.ts): each of these panels closes the others when it opens.
+  const openPanel = useOpenPanel();
+  // The HUD starts simple; advanced items appear when they first matter (reveal.ts).
+  const reveal = useHudReveal(state, content);
+  useSyncedPanel("clearing", selection.length > 0, () => setSelection([]));
+  useSyncedPanel("queue", queueOpen, () => setQueueOpen(false));
+  useSyncedPanel("replant", replantAsk !== null, () => setReplantAsk(null));
+  useSyncedPanel("menu", menu !== null, () => setMenu(null));
+  useSyncedPanel("villager", villager !== null, () => setVillager(null));
+  useSyncedPanel("offer", offerOpen && offer !== null, () => setOfferOpen(false));
+  useSyncedPanel("history", historyOpen, () => setHistoryOpen(false));
   // Keeping progress: a save that couldn't be read, no storage, or an in-app browser (persistence.ts).
   const persistNotice = <PersistNotice status={loadStatus} storageOk={storageOk} game={ui.game} lang={lang} />;
   const helpPanel = <HelpPanel open={helpOpen} onClose={() => setHelpOpen(false)} help={ui.help} lang={lang} content={content} />;
@@ -933,7 +946,7 @@ export function App() {
 
   return (
     <div className="fixed inset-0 flex flex-col bg-green-800 pt-[env(safe-area-inset-top)] text-stone-800">
-      <Hud state={state} content={content} game={ui.game} lang={lang} tradeHeld={tradeHeld} full={{ label: ui.game.kamalig.full[lang], tip: ui.game.kamalig.fullTip[lang] }}
+      <Hud state={state} content={content} game={ui.game} lang={lang} tradeHeld={tradeHeld} reveal={reveal} full={{ label: ui.game.kamalig.full[lang], tip: ui.game.kamalig.fullTip[lang] }}
         food={{
           variety: (n, total) => fill(ui.game.food.variety[lang], { n, total }),
           varietyTip: ui.game.food.varietyTip[lang],
@@ -950,21 +963,32 @@ export function App() {
           tip: (cap, stop, over, stopped) =>
             stopped ? fill(ui.game.stockpile.stop[lang], { stop }) : over ? fill(ui.game.stockpile.over[lang], { cap, percent: content.rules.stockpile.slowPercent }) : fill(ui.game.stockpile.tip[lang], { cap }),
         }} level={
-          <LevelChip
-            state={state}
-            content={content}
-            game={ui.game}
-            lang={lang}
-            onClick={() => {
-              sfx.click();
-              setRankOpen(true);
-            }}
-          />
+          <NewPulse on={reveal.fresh.has("ranggo")} label={ui.game.build.new[lang]}>
+            <LevelChip
+              state={state}
+              content={content}
+              game={ui.game}
+              lang={lang}
+              // The Ranggo opens from here once there's a level worth comparing (reveal.ts).
+              onClick={
+                reveal.shown.ranggo
+                  ? () => {
+                      sfx.click();
+                      setRankOpen(true);
+                    }
+                  : undefined
+              }
+            />
+          </NewPulse>
         }
         day={<DayChip state={state} content={content} game={ui.game} lang={lang} className="flex h-8 shrink-0 sm:h-9" />}>
-        <span className="hidden sm:block">
-          <AklatButton state={state} content={content} game={ui.game} lang={lang} onOpen={() => setAklatOpen(true)} />
-        </span>
+        {reveal.shown.aklat && (
+          <span className="hidden sm:block">
+            <NewPulse on={reveal.fresh.has("aklat")} label={ui.game.build.new[lang]}>
+              <AklatButton state={state} content={content} game={ui.game} lang={lang} onOpen={() => setAklatOpen(true)} />
+            </NewPulse>
+          </span>
+        )}
         {state.region && (
           <button
             type="button"
@@ -1149,8 +1173,10 @@ export function App() {
         )}
         <LoreToast loreId={loreNote} onClose={closeLore} />
         {/* On phones the Aklat sits on the map (the top bar has no room); the day, season, forest and status are in the top bar. */}
-        {view === "barangay" && <MapCorner>
-          <AklatButton state={state} content={content} game={ui.game} lang={lang} onOpen={() => setAklatOpen(true)} compact />
+        {view === "barangay" && reveal.shown.aklat && <MapCorner>
+          <NewPulse on={reveal.fresh.has("aklat")} label={ui.game.build.new[lang]}>
+            <AklatButton state={state} content={content} game={ui.game} lang={lang} onOpen={() => setAklatOpen(true)} compact />
+          </NewPulse>
         </MapCorner>}
         {/* On phones the banners keep clear of the season, leaf and book on the right, and the task joins them. */}
         <div
@@ -1292,7 +1318,8 @@ export function App() {
           />
           </div>
         )}
-        <AdvisorBubble message={advisor.message} advisor={ui.advisor} lang={lang} onDismiss={advisor.dismiss} onSkip={advisor.skip} title={rulerTitle(state, content)} />
+        {/* The adviser waits while another panel or tooltip is open, so the two never overlap. */}
+        <AdvisorBubble message={openPanel ? null : advisor.message} advisor={ui.advisor} lang={lang} onDismiss={advisor.dismiss} onSkip={advisor.skip} title={rulerTitle(state, content)} />
         {view === "barangay" && <GatherButtons amount={content.rules.gatherPerClick} quiet={hasAutomation} game={ui.game} lang={lang} onGather={gather} />}
       </main>
 
@@ -1311,10 +1338,15 @@ export function App() {
           recommend={recommended(state, content, advisor.message?.kind === "tip" ? advisor.message.trigger : null)}
           onUpgradeDatu={upgradeDatu}
           defenseMap={defenseMap}
-          onDefenseMap={() => {
-            sfx.click();
-            setDefenseMap((on) => !on);
-          }}
+          defenseFresh={reveal.fresh.has("defense")}
+          onDefenseMap={
+            reveal.shown.defense
+              ? () => {
+                  sfx.click();
+                  setDefenseMap((on) => !on);
+                }
+              : undefined
+          }
           selected={selected}
           roadActive={roadMode}
           onRoad={() => {

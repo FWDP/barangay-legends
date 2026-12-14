@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { usePanel } from "./panels";
+import { useEffect, useRef } from "react";
 import { updateSettings, useLang, useSettings } from "./settings";
 
 function Volume(props: { label: string; value: number; muted: boolean; onChange: (v: number) => void }) {
@@ -88,7 +89,7 @@ export function SettingsMenu(props: {
   };
 }) {
   const { onReset, muted, onToggleSound, share, help, tools, version, ruler, connections } = props;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = usePanel("settings");
   const root = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
