@@ -297,3 +297,14 @@
     color: #78350f;
   }
 }
+
+/* Performance mode (Settings; on for phones by default): no ambient animations on the map, like
+   chimney smoke, flickering fires or the light peeking through doorways. Alerts still pulse. */
+.perf-lite .motion-safe\:animate-smoke,
+.perf-lite .motion-safe\:animate-peek {
+  animation: none;
+  opacity: 0;
+}
+.perf-lite .motion-safe\:animate-flicker {
+  animation: none;
+}

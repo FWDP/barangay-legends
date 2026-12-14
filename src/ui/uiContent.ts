@@ -221,6 +221,7 @@ export const GAME_TEXT = {
   gather: { food: [], foodLabel: ["amount"], wood: [], woodLabel: ["amount"] },
   howToGet: { food: [], rice: [], wood: [], gold: [], salt: [], wine: [], empty: [] },
   tutorial: { paused: [] },
+  performance: { label: [], tip: [], auto: [], on: [], off: [] },
   persist: { inApp: [], copyLink: [], copied: [], exportHint: [], noStorage: [], broken: [], dismiss: [] },
   pests: { rats: ["amount"], locustComing: ["time"], locust: ["time"], boar: [] },
   stockpile: { label: [], tip: ["cap"], over: ["cap", "percent"], stop: ["stop"], stopLabel: [] },

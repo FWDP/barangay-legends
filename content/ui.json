@@ -2112,6 +2112,28 @@
       "fil": "Nakahinto: tutorial"
     }
   },
+  "performance": {
+    "label": {
+      "en": "⚡ Performance mode",
+      "fil": "⚡ Performance mode"
+    },
+    "tip": {
+      "en": "Fewer villagers drawn, fewer animations and lighter night lighting: smoother on phones. The counts stay real.",
+      "fil": "Mas kaunting taganayon ang iginuguhit, mas kaunting animasyon at mas magaan na ilaw sa gabi: mas maayos sa telepono. Totoo pa rin ang bilang."
+    },
+    "auto": {
+      "en": "Auto (on for phones)",
+      "fil": "Awtomatiko (bukas sa telepono)"
+    },
+    "on": {
+      "en": "On",
+      "fil": "Bukas"
+    },
+    "off": {
+      "en": "Off",
+      "fil": "Sarado"
+    }
+  },
   "persist": {
     "inApp": {
       "en": "To keep your progress, open this in Safari or Chrome. Browsers inside Messenger, Instagram and other apps can forget your game.",

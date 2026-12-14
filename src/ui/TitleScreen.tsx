@@ -260,7 +260,14 @@ export function TitleScreen(props: {
 
       <TitleDialog open={dialog === "settings"} onClose={close} title={t("settings")} closeLabel={t("close")}>
         <div className="wood-panel space-y-2 rounded-xl p-3 text-amber-50">
-          <Preferences muted={muted} onToggleSound={onToggleSound} />
+          <Preferences
+            muted={muted}
+            onToggleSound={onToggleSound}
+            performance={(() => {
+              const pf = ui.game.performance;
+              return { label: pf.label[lang], tip: pf.tip[lang], auto: pf.auto[lang], on: pf.on[lang], off: pf.off[lang] };
+            })()}
+          />
         </div>
       </TitleDialog>
 

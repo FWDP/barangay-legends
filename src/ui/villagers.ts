@@ -18,6 +18,10 @@ import type { SocialClass } from "../engine/content";
 
 /** Never draw more sprites than this, however big the barangay grows. Night comes from engine/daynight.ts. */
 export const MAX_SPRITES = 60;
+/** In performance mode (phones): at most this many sprites; the HUD still shows the real counts. */
+export const LITE_SPRITES = 20;
+/** In performance mode one worker in this many is drawn walking about; the rest are inside their buildings. */
+export const LITE_WORKER_EVERY = 4;
 
 export type Role = "work" | "clearing" | "sick" | "warrior" | "idle";
 
@@ -116,10 +120,10 @@ export function presentVillagers(state: GameState): number {
  * One plan per sprite. Roles follow the real numbers: workers per building, villagers clearing
  * land, the sick, warriors at home, and the rest idle. Above MAX_SPRITES an even sample is drawn.
  */
-export function planVillagers(state: GameState, content: Content, cap = MAX_SPRITES, rally: Point | null = null): VillagerPlan[] {
+export function planVillagers(state: GameState, content: Content, cap = MAX_SPRITES, rally: Point | null = null, lite = false): VillagerPlan[] {
   const defs = new Map(content.buildings.map((d) => [d.id, d]));
   const plaza = state.map.plaza;
-  const total = presentVillagers(state);
+  let total = presentVillagers(state);
 
   const homes: Point[] = [];
   for (const b of state.buildings) for (let i = 0; i < (defs.get(b.type)?.housing ?? 0); i++) homes.push(b);
@@ -143,6 +147,18 @@ export function planVillagers(state: GameState, content: Content, cap = MAX_SPRI
   // During a raid warriors leave their Kuta to meet the raiders at the landing.
   for (let k = 0; k < guards; k++) roles.push({ role: "warrior", place: rally ?? (forts.length ? forts[k % forts.length] : null) });
 
+  // Performance mode: workers inside their buildings aren't drawn; only some are, walking about.
+  if (lite) {
+    let seen = 0;
+    for (let i = roles.length - 1; i >= 0; i--) {
+      if (roles[i].role !== "work") continue;
+      if (seen++ % LITE_WORKER_EVERY !== 0) {
+        roles.splice(i, 1);
+        total--;
+      }
+    }
+    cap = Math.min(cap, LITE_SPRITES);
+  }
   const n = Math.min(total, cap);
   const plans: VillagerPlan[] = [];
   // Doorways, looked up once per building.

@@ -62,7 +62,7 @@ import { raidLanding } from "../engine/border";
 import { landingKnown, shoreCoverage } from "../engine/defense";
 import { sheltered } from "../engine/border";
 import { fill, type GameText } from "./uiContent";
-import type { Lang } from "./settings";
+import { usePerformanceMode, type Lang } from "./settings";
 import { useReducedMotion, VillagerLayer, type Clash, type NamedHit } from "./VillagerLayer";
 import type { Tapped } from "./villagers";
 import { dockPoint, fromTop, riverPath, SAIL_SECONDS, sailToLanding, waitIndex } from "./visitors";
@@ -751,6 +751,8 @@ export function BarangayMap(props: {
 
   useIncomeFloats(area, state, content, cam, view, !scenic && !visit);
   const reducedMotion = useReducedMotion();
+  // Performance mode (settings; on for phones by default): lighter villagers, night and ambience.
+  const lite = usePerformanceMode();
 
   // Title screen: drift slowly over the barangay. The drift is only a couple of pixels a
   // second, so ten small steps a second look smooth and cost far less than animating every frame.
@@ -914,7 +916,7 @@ export function BarangayMap(props: {
               "aria-label": "Your barangay. Drag to move, scroll or pinch to zoom, arrow keys to pan, C to centre.",
               className: `forest-ground absolute inset-0 touch-none overflow-hidden outline-none select-none focus-visible:ring-4 focus-visible:ring-amber-300 focus-visible:ring-inset ${
                 placing || road ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
-              }`,
+              } ${lite ? "perf-lite" : ""}`,
               onPointerDown,
               onPointerMove,
               onPointerUp,
@@ -941,7 +943,7 @@ export function BarangayMap(props: {
         {cam && !scenic && (
           <SpiritOverlays state={state} content={content} cam={cam} o={o} ritual={ritual} onSarimanok={onSarimanok} reducedMotion={reducedMotion} />
         )}
-        {cam && view.w > 0 && <VillagerLayer state={state} content={content} cam={cam} view={view} reducedMotion={reducedMotion} clash={clash} hitRef={scenic ? undefined : namedHit} torches={scenic ? undefined : torches} />}
+        {cam && view.w > 0 && <VillagerLayer state={state} content={content} cam={cam} view={view} reducedMotion={reducedMotion} clash={clash} hitRef={scenic ? undefined : namedHit} torches={scenic ? undefined : torches} lite={lite} />}
         {cam && view.w > 0 && overlay?.(cam, view)}
         {cam && landing && <LandingMarker cam={cam} view={view} landing={landing} avoid={avoid} />}
         {cam && raidZone && <RaidZone cam={cam} view={view} landing={raidZone.landing} sail={raidZone.sail} />}
@@ -985,7 +987,7 @@ export function BarangayMap(props: {
           <>
         {/* Dusk, night and dawn from the game's clock (not the device's): one cool-blue layer with the
             barangay's lights, never too dark to read (NightLayer). */}
-        {cam && view.w > 0 && <NightLayer state={state} content={content} cam={cam} view={view} reducedMotion={reducedMotion} torches={torches} />}
+        {cam && view.w > 0 && <NightLayer state={state} content={content} cam={cam} view={view} reducedMotion={reducedMotion} torches={torches} lite={lite} />}
         {/* The Bakunawa swallowing the moon: the night goes darker and redder. */}
         <div
           aria-hidden

@@ -10,6 +10,8 @@ import { origin, type Camera, type View } from "./camera";
 import { barangayLights, darknessAt, LIGHT_LOOK, lightLevel, nightColor } from "./nightLight";
 
 const FRAME_MS = 1000 / 30 - 2;
+/** Performance mode: the still glow only needs redrawing as the camera moves and the night deepens. */
+const LITE_FRAME_MS = 200;
 
 /** Fixed star positions (0..1 of the view), the same every night. */
 /** A well-mixed hash (so the stars don't fall in lines). */
@@ -32,8 +34,10 @@ export function NightLayer(props: {
   reducedMotion: boolean;
   /** Villagers carrying torches, in tile coordinates (written by the villager layer). */
   torches?: RefObject<Point[]>;
+  /** Performance mode: lighter night lighting (1× pixels, still glows, a few redraws a second). */
+  lite?: boolean;
 }) {
-  const { state, content, cam, view, reducedMotion, torches } = props;
+  const { state, content, cam, view, reducedMotion, torches, lite = false } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
   const lights = useMemo(() => barangayLights(state, content), [state.buildings, state.villagers, state.map, content]);
   // The latest of everything, for the animation loop.
@@ -49,12 +53,12 @@ export function NightLayer(props: {
     const g = c.getContext("2d");
     const n = sh.getContext("2d");
     if (!g || !n) return;
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    const dpr = lite ? 1 : Math.min(1.5, window.devicePixelRatio || 1);
     let raf = 0;
     let last = 0;
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
-      if (now - last < FRAME_MS) return;
+      if (now - last < (lite ? LITE_FRAME_MS : FRAME_MS)) return;
       last = now;
       const { state: s, cam: k, view: v, lights: ls } = live.current;
       const w = Math.round(v.w * dpr);
@@ -66,7 +70,8 @@ export function NightLayer(props: {
       }
       const d = darknessAt(content, s.time);
       if (d <= 0) return;
-      const t = reducedMotion ? 0 : now / 1000;
+      // No flicker or twinkle with reduced motion or in performance mode: the glow is still.
+      const t = reducedMotion || lite ? 0 : now / 1000;
       const o = origin(k, v);
       const T = k.tile;
 
@@ -136,7 +141,7 @@ export function NightLayer(props: {
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [darkness > 0, reducedMotion, content, torches]);
+  }, [darkness > 0, reducedMotion, lite, content, torches]);
 
   if (darkness <= 0) return null;
   return (

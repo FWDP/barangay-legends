@@ -6,8 +6,9 @@ import { at, content, mapFrom, TEST_MAP, withState } from "../engine/testUtils";
 import { solidTiles } from "../engine/doors";
 import { clearingShape, houseFootprint } from "../engine/plaza";
 import type { GameState } from "../engine/game";
-import { carriesTorch, destination, goal, edgeTile, keepOnLand, namedSprites, onLand, speedOf, exitPoint, MAX_SPRITES, newWalker, planVillagers, SPEED, stepWalker, walk } from "./villagers";
+import { carriesTorch, destination, goal, edgeTile, keepOnLand, namedSprites, onLand, speedOf, exitPoint, MAX_SPRITES, LITE_SPRITES, newWalker, planVillagers, SPEED, stepWalker, walk } from "./villagers";
 import { bandAt, dockPoint, riverPath } from "./visitors";
+import { isPhone, parseSettings, performanceOn } from "./settings";
 
 const fed = { resources: { rice: 100, wood: 0, gold: 0 } };
 
@@ -366,5 +367,32 @@ describe("no one walks on water", () => {
     const path = riverPath(s.map);
     const dock = dockPoint(path, s.map.plaza);
     expect(onLand(s.map, keepOnLand(s.map, dock))).toBe(true);
+  });
+});
+
+describe("performance mode (phones)", () => {
+  it("draws at most about 20 villagers, and only some workers walking; the real counts don't change", () => {
+    const buildings = [at("bahay-kubo", 5, 3), at("woodcutter-camp", 3, 2), at("gabihan", 1, 1), at("gabihan", 1, 3), at("kaingin", 8, 2), at("sagingan", 6, 6)];
+    const s = withState({ villagers: 60, buildings });
+    const full = planVillagers(s, content);
+    const lite = planVillagers(s, content, undefined, null, true);
+    expect(full.length).toBe(Math.min(60, MAX_SPRITES));
+    expect(lite.length).toBeLessThanOrEqual(LITE_SPRITES);
+    const workers = (plans: typeof full) => plans.filter((p) => p.role === "work").length;
+    expect(workers(full)).toBeGreaterThan(0);
+    expect(workers(lite)).toBeLessThan(workers(full));
+    expect(s.villagers).toBe(60);
+  });
+
+  it("is on by default on phones, and can be turned on or off in Settings", () => {
+    expect(performanceOn("auto", true)).toBe(true);
+    expect(performanceOn("auto", false)).toBe(false);
+    expect(performanceOn("on", false)).toBe(true);
+    expect(performanceOn("off", true)).toBe(false);
+    expect(isPhone(375, true)).toBe(true);
+    expect(isPhone(1280, false)).toBe(false);
+    expect(parseSettings(null).performance).toBe("auto");
+    expect(parseSettings(JSON.stringify({ performance: "off" })).performance).toBe("off");
+    expect(parseSettings(JSON.stringify({ performance: "fast" })).performance).toBe("auto");
   });
 });

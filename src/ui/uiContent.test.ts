@@ -107,6 +107,7 @@ describe("settings", () => {
       tips: false,
       language: "fil",
       showConnections: false,
+      performance: "auto",
     });
     expect(parseSettings(JSON.stringify({ language: "xx", tips: "yes" }))).toEqual(DEFAULT_SETTINGS);
   });

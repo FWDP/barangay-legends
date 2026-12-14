@@ -899,6 +899,8 @@ export function App() {
 
   // One thing at a time (panels.ts): each of these panels closes the others when it opens.
   const openPanel = useOpenPanel();
+  const pf = ui.game.performance;
+  const perfText = { label: pf.label[lang], tip: pf.tip[lang], auto: pf.auto[lang], on: pf.on[lang], off: pf.off[lang] };
   // The HUD starts simple; advanced items appear when they first matter (reveal.ts).
   const reveal = useHudReveal(state, content);
   useSyncedPanel("clearing", selection.length > 0, () => setSelection([]));
@@ -1048,6 +1050,7 @@ export function App() {
           ?
         </button>
         <SettingsMenu
+          performance={perfText}
           onReset={onReset}
           muted={muted}
           onToggleSound={toggleSound}

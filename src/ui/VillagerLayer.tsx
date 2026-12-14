@@ -115,6 +115,8 @@ interface Leaver extends Villager {
 }
 
 const FRAME_MS = 1000 / 30 - 2;
+/** Performance mode: about 20 frames a second for the walkers. */
+const LITE_FRAME_MS = 50;
 /** The canvas grows and shrinks in steps of this many px. */
 const GRID = 128;
 const SKIN = ["#8d5524", "#a0673a", "#7a4a2a", "#b07a4a", "#94603a"];
@@ -580,8 +582,10 @@ export function VillagerLayer(props: {
   hitRef?: { current: NamedHit | null };
   /** Filled with the villagers carrying torches at night (tile coordinates), for the night's lights. */
   torches?: { current: Point[] };
+  /** Performance mode: at most LITE_SPRITES sprites, some workers only, 1× pixels, about 30 frames a second. */
+  lite?: boolean;
 }) {
-  const { state, content, cam, view, reducedMotion, clash = null, hitRef, torches } = props;
+  const { state, content, cam, view, reducedMotion, clash = null, hitRef, torches, lite = false } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef({ state, cam, view, clash });
   latest.current = { state, cam, view, clash };
@@ -647,7 +651,7 @@ export function VillagerLayer(props: {
     if (!el) return;
     const g = el.getContext("2d");
     if (!g) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = lite ? 1 : Math.min(2, window.devicePixelRatio || 1);
     // What the canvas showed last time, to skip redrawing a scene where nothing moves.
     let shown = "";
     // The canvas only covers the area the villagers are in (snapped to a grid so it rarely
@@ -667,7 +671,7 @@ export function VillagerLayer(props: {
       const rally = incomingNow ? (rallied && landingKnown(s, content) ? raidLanding(s, content) : null) : raid.current && raid.current.retreatAt === undefined ? raid.current.landing : null;
       const rallyKey = rally ? `${rally.x},${rally.y}` : "";
       if (planned.current.state !== s || planned.current.rally !== rallyKey) {
-        const plans = planVillagers(s, content, undefined, rally);
+        const plans = planVillagers(s, content, undefined, rally, lite);
         planned.current = { state: s, rally: rallyKey, plans, named: namedSprites(plans, s, content) };
       }
       const { plans, named } = planned.current;
@@ -1187,7 +1191,8 @@ export function VillagerLayer(props: {
     let last = performance.now();
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (now - last < FRAME_MS) return;
+      // Performance mode: walkers move a little less smoothly, for half the drawing again.
+      if (now - last < (lite ? LITE_FRAME_MS : FRAME_MS)) return;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       draw(dt, now / 1000);
@@ -1195,7 +1200,7 @@ export function VillagerLayer(props: {
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
     // With reduced motion, redraw whenever the game, camera or view changes.
-  }, [content, reducedMotion, reducedMotion ? state : null, reducedMotion ? cam : null, reducedMotion ? view : null, reducedMotion ? clash : null]);
+  }, [content, reducedMotion, lite, reducedMotion ? state : null, reducedMotion ? cam : null, reducedMotion ? view : null, reducedMotion ? clash : null]);
 
   return <canvas ref={canvas} aria-hidden width={1} height={1} className="pointer-events-none absolute top-0 left-0" />;
 }

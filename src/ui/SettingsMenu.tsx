@@ -1,6 +1,6 @@
 import { usePanel } from "./panels";
 import { useEffect, useRef } from "react";
-import { updateSettings, useLang, useSettings } from "./settings";
+import { updateSettings, useLang, useSettings, type Settings } from "./settings";
 
 function Volume(props: { label: string; value: number; muted: boolean; onChange: (v: number) => void }) {
   return (
@@ -23,8 +23,8 @@ function Volume(props: { label: string; value: number; muted: boolean; onChange:
 }
 
 /** Sound on/off and volumes, adviser tips and language. Shared by the gear menu and the title screen. */
-export function Preferences(props: { muted: boolean; onToggleSound: () => void }) {
-  const { muted, onToggleSound } = props;
+export function Preferences(props: { muted: boolean; onToggleSound: () => void; performance?: { label: string; tip: string; auto: string; on: string; off: string } }) {
+  const { muted, onToggleSound, performance } = props;
   const settings = useSettings();
   const lang = useLang();
   return (
@@ -58,6 +58,21 @@ export function Preferences(props: { muted: boolean; onToggleSound: () => void }
           <option value="fil">Filipino</option>
         </select>
       </label>
+      {performance && (
+        <label className="block text-xs font-semibold" title={performance.tip}>
+          {performance.label}
+          <select
+            value={settings.performance}
+            onChange={(e) => updateSettings({ performance: e.target.value as Settings["performance"] })}
+            className="mt-1 w-full rounded-lg border-2 border-amber-950/60 bg-amber-100 px-2 py-1 text-sm text-amber-950"
+          >
+            <option value="auto">{performance.auto}</option>
+            <option value="on">{performance.on}</option>
+            <option value="off">{performance.off}</option>
+          </select>
+          <span className="mt-0.5 block font-normal opacity-80">{performance.tip}</span>
+        </label>
+      )}
     </>
   );
 }
@@ -75,6 +90,8 @@ export function SettingsMenu(props: {
   /** The game version line. */
   version?: string;
   /** The ruler: woman or man (changeable once), and the tradition's honorific for a woman ruler. */
+  /** Performance mode's words (content/ui.json performance), for its choice in Preferences. */
+  performance?: { label: string; tip: string; auto: string; on: string; off: string };
   /** "Show connections": footprints on buildings joined by a Daan (also in the Daan at Tulay tab). */
   connections?: { label: string; tip: string; on: boolean; onToggle: (on: boolean) => void };
   ruler?: {
@@ -88,7 +105,7 @@ export function SettingsMenu(props: {
     honorific?: { label: string; tip: string; on: boolean; onToggle: (on: boolean) => void };
   };
 }) {
-  const { onReset, muted, onToggleSound, share, help, tools, version, ruler, connections } = props;
+  const { onReset, muted, onToggleSound, share, help, tools, version, ruler, connections, performance } = props;
   const [open, setOpen] = usePanel("settings");
   const root = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -139,7 +156,7 @@ export function SettingsMenu(props: {
               ❓ {help.label}
             </button>
           )}
-          <Preferences muted={muted} onToggleSound={onToggleSound} />
+          <Preferences muted={muted} onToggleSound={onToggleSound} performance={performance} />
           {connections && (
             <label className="flex items-start gap-1.5 text-xs" title={connections.tip}>
               <input type="checkbox" checked={connections.on} onChange={(e) => connections.onToggle(e.target.checked)} className="mt-0.5" />

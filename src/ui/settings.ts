@@ -16,9 +16,22 @@ export interface Settings {
   language: Lang | null;
   /** Footprints on buildings joined by a Daan, always (else only with the Daan tool or while placing). */
   showConnections: boolean;
+  /**
+   * Performance mode: fewer villager sprites, fewer ambient animations, lighter night lighting.
+   * "auto" turns it on for phones.
+   */
+  performance: "auto" | "on" | "off";
 }
 
-export const DEFAULT_SETTINGS: Settings = { musicVolume: 0.5, effectsVolume: 0.8, tips: true, language: null, showConnections: false };
+export const DEFAULT_SETTINGS: Settings = { musicVolume: 0.5, effectsVolume: 0.8, tips: true, language: null, showConnections: false, performance: "auto" };
+
+/** Is this a phone (a touch screen at most 640px wide)? */
+export const isPhone = (width: number, coarse: boolean) => coarse && width <= 640;
+
+/** Is performance mode on, for this setting on this screen? */
+export function performanceOn(setting: Settings["performance"], phone: boolean): boolean {
+  return setting === "on" || (setting === "auto" && phone);
+}
 
 const KEY = "barangay-legends/settings";
 const unit = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback);
@@ -38,6 +51,7 @@ export function parseSettings(json: string | null): Settings {
     tips: typeof raw.tips === "boolean" ? raw.tips : DEFAULT_SETTINGS.tips,
     language: (LANGS as readonly unknown[]).includes(raw.language) ? (raw.language as Lang) : null,
     showConnections: typeof raw.showConnections === "boolean" ? raw.showConnections : DEFAULT_SETTINGS.showConnections,
+    performance: raw.performance === "on" || raw.performance === "off" ? raw.performance : "auto",
   };
 }
 
@@ -89,4 +103,11 @@ export function useLang(): Lang {
   const { language } = useSettings();
   if (language) return language;
   return browserLang(typeof navigator === "undefined" ? [] : navigator.languages ?? [navigator.language]);
+}
+
+/** Performance mode for this browser and screen (settings.performance; "auto" is on for phones). */
+export function usePerformanceMode(): boolean {
+  const setting = useSettings().performance;
+  const phone = typeof window !== "undefined" && isPhone(window.innerWidth, window.matchMedia?.("(pointer: coarse)").matches ?? false);
+  return performanceOn(setting, phone);
 }
