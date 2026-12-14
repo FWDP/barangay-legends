@@ -40,7 +40,7 @@ describe("content", () => {
     expect(byId["woodcutter-camp"].adjacencyBonus).toEqual({ nextTo: ["forest"], percent: 10 });
     expect(byId["babaylan-hut"].heals).toEqual({ percentFaster: 100 });
     for (const b of buildings) expect(b.repairCost.wood).toBeGreaterThan(0); // every loss can be repaired with wood
-    expect(rules.start).toMatchObject({ villagers: 5, resources: { food: 40 }, buildings: { "bahay-kubo": 1 } });
+    expect(rules.start).toMatchObject({ villagers: 5, resources: { food: 320, wood: 25 }, buildings: { "bahay-kubo": 1 } });
   });
 
   it("accepts a valid building", () => {

@@ -9,12 +9,14 @@ import { RENOWN_SOURCES } from "../src/engine/renown";
 const args = process.argv.slice(2).filter((a) => /^\d+$/.test(a));
 const hours = Number(process.argv.find((a) => a.startsWith("--sessions="))?.split("=")[1] ?? 0);
 const sessions = hours > 0 ? { activeSeconds: hours * 3600 } : undefined;
+// `-- --think=20`: a slow beginner, one action every 20 seconds.
+const thinkSeconds = Number(process.argv.find((a) => a.startsWith("--think="))?.split("=")[1] ?? 0) || undefined;
 const days = Number(args[0] ?? 200);
 const seed = Number(args[1] ?? 12345);
 const every = Math.max(1, Math.round(days / 40));
 const content = loadContent();
 const started = performance.now();
-const { rows, firstIncomeAt, unlockTimes, firsts, milestones, raids, eatingRiceSeconds, pistas, levelTimes, levelAt, renownLog, renownByHour } = simulate(content, days, seed, sessions);
+const { rows, firstIncomeAt, unlockTimes, firsts, milestones, raids, eatingRiceSeconds, pistas, levelTimes, levelAt, renownLog, renownByHour, leftHungry, firstHungerAt } = simulate(content, days, seed, sessions, { thinkSeconds });
 
 const cols: [string, (r: (typeof rows)[number]) => string | number][] = [
   ["Araw", (r) => r.day],
@@ -52,6 +54,7 @@ console.log(
   `Deaths per raid on us: ${raids.defenses ? ((raids.ourFallen) / raids.defenses).toFixed(2) : 0} ours, ${raids.defenses ? (raids.theirFallen / raids.defenses).toFixed(2) : 0} raiders'; our raids: ${raids.attacks}, won ${raids.attacks ? Math.round((raids.attacksWon * 100) / raids.attacks) : 0}%, our dead per raid ${raids.attacks ? (raids.attackFallen / raids.attacks).toFixed(2) : 0}`,
 );
 console.log(`Seconds eating Palay (no Pagkain): ${eatingRiceSeconds}; Pistas held: ${pistas}`);
+console.log(`Hunger: first at ${firstHungerAt === null ? "never" : `${(firstHungerAt / 60).toFixed(1)} min`}; villagers who left or died hungry: ${leftHungry}`);
 console.log(`Barangay levels (minutes): ${levelTimes.map((t, i) => `${i + 1}: ${(t / 60).toFixed(1)}`).join(", ")}`);
 if (sessions) console.log(`Barangay levels (hours of active play / real days): ${levelAt.map((l, i) => `${i + 1}: ${(l.active / 3600).toFixed(1)}h/${(l.real / 86400).toFixed(1)}d`).join(", ")}`);
 // Renown by source in each hour of active play (time away counted with the hour it ends).

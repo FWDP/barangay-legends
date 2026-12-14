@@ -35,7 +35,8 @@ describe("seeded RNG", () => {
 });
 
 describe("Gutom (hunger)", () => {
-  const hungry = withState({ resources: { rice: 0, wood: 0, gold: 0, food: 0, salt: 0, wine: 0 }, villagers: 5, buildings: [...fields, at("bahay-kubo", 5, 3)] });
+  // An established barangay (a new one is spared departures for its first minutes: fairStart.test.ts).
+  const hungry = withState({ resources: { rice: 0, wood: 0, gold: 0, food: 0, salt: 0, wine: 0 }, villagers: 5, buildings: [...fields, at("bahay-kubo", 5, 3)], foundedAt: -5000 });
 
   it("stops all work with no Pagkain and no Palay", () => {
     expect(availableWorkers(hungry, calm)).toBe(0);

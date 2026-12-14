@@ -78,6 +78,9 @@ export interface SimResult {
   renownLog: { t: number; source: string; amount: number }[];
   /** Renown earned by source at the end of each hour of active play (cumulative). */
   renownByHour: Partial<Record<RenownSource, number>>[];
+  /** Villagers who left (or died) while hungry, and the game second hunger first came (null: never). */
+  leftHungry: number;
+  firstHungerAt: number | null;
 }
 
 /**
@@ -93,7 +96,9 @@ export interface SimSessions {
 const THINK_SECONDS = 5;
 
 /** One decision: the first useful thing the bot can do, or the state unchanged. */
-export function botDecide(state: GameState, content: Content): GameState {
+export function botDecide(state: GameState, content: Content, think = THINK_SECONDS): GameState {
+  // A slow beginner (acting every 20 seconds or more) taps Gather once per action, not in bursts.
+  const taps = (n: number) => (think >= 20 ? 1 : n);
   const run = (cmd: Command) => apply(state, content, cmd);
   const tryBuild = (id: string): GameState | null => {
     const def = content.buildings.find((b) => b.id === id);
@@ -134,13 +139,13 @@ export function botDecide(state: GameState, content: Content): GameState {
   // The first task: forage for food by hand, as a new player would.
   if (currentTask(state, content)?.condition.type === "foraged") {
     let s = state;
-    for (let i = 0; i < 5; i++) s = apply(s, content, { type: "gather", resource: "food" });
+    for (let i = 0; i < taps(5); i++) s = apply(s, content, { type: "gather", resource: "food" });
     if (s !== state) return s;
   }
   // Gather by hand only at the very start.
   if (foodPlaces === 0 && state.resources.wood < 15) {
     let s = state;
-    for (let i = 0; i < 5; i++) s = apply(s, content, { type: "gather", resource: "wood" });
+    for (let i = 0; i < taps(5); i++) s = apply(s, content, { type: "gather", resource: "wood" });
     return s;
   }
   // Out of food: forage by hand (as a player would tap) until the food workplaces catch up.
@@ -149,7 +154,7 @@ export function botDecide(state: GameState, content: Content): GameState {
     const built = r.net.food <= 0 ? tryFood() : null;
     if (built) return built;
     let s = state;
-    for (let i = 0; i < 10; i++) s = apply(s, content, { type: "gather", resource: "food" });
+    for (let i = 0; i < taps(10); i++) s = apply(s, content, { type: "gather", resource: "food" });
     return s;
   }
   // A worn-out kaingin is rested (back to forest); a new one is cleared elsewhere later.
@@ -187,7 +192,7 @@ export function botDecide(state: GameState, content: Content): GameState {
       const cleared = run({ type: "clearArea", tiles: nearestClearable(state, 2) });
       if (cleared !== state) return cleared;
       let s = state;
-      for (let i = 0; i < 10; i++) s = apply(s, content, { type: "gather", resource: "food" });
+      for (let i = 0; i < taps(10); i++) s = apply(s, content, { type: "gather", resource: "food" });
       return s;
     },
     // Camps and docks when wood or gold runs short for what comes next, as a player would.
@@ -232,7 +237,7 @@ export function botDecide(state: GameState, content: Content): GameState {
     () => (owned(state, "libingan") === 0 && state.villagers >= 20 ? tryBuild("libingan") : null),
     // Now and then, a raid on the weakest independent neighbor with half the warriors at home.
     () => {
-      if (state.time < 1800 || Math.floor(state.time) % 900 >= THINK_SECONDS || state.warriors < 6 || state.region?.incomingRaid) return null;
+      if (state.time < 1800 || Math.floor(state.time) % 900 >= think || state.warriors < 6 || state.region?.incomingRaid) return null;
       const n = [...(state.region?.neighbors ?? [])].filter((x) => x.status === "independent" && state.time >= x.raidCooldownUntil).sort((a, b) => a.state.warriors - b.state.warriors)[0];
       if (!n) return null;
       const next = run({ type: "raid", neighbor: n.id, warriors: Math.max(1, Math.floor(homeWarriors(state) / 2)) });
@@ -241,7 +246,7 @@ export function botDecide(state: GameState, content: Content): GameState {
     // Trade surplus wood for rice now and then, with a friendly neighbor.
     () => {
       const n = state.region?.neighbors.find((x) => x.status !== "tributary" && x.grudge < 20);
-      if (!n || state.resources.wood < woodNeed * 3 || Math.floor(state.time) % 120 >= THINK_SECONDS) return null;
+      if (!n || state.resources.wood < woodNeed * 3 || Math.floor(state.time) % 120 >= think) return null;
       const next = run({ type: "trade", neighbor: n.id, give: "wood" });
       return next === state ? null : next;
     },
@@ -325,7 +330,9 @@ export function botDecide(state: GameState, content: Content): GameState {
 }
 
 /** Plays `days` game days (or, with sessions, real days) from a new game with the given seed. */
-export function simulate(content: Content, days: number, seed = 12345, sessions?: SimSessions): SimResult {
+export function simulate(content: Content, days: number, seed = 12345, sessions?: SimSessions, opts: { thinkSeconds?: number } = {}): SimResult {
+  // How often the bot acts: every few seconds, or (a slow beginner) much less often.
+  const think = opts.thinkSeconds ?? THINK_SECONDS;
   const daySeconds = content.rules.dayNight.daySeconds;
   let s = newGame(content, seed);
   const rows: DayRow[] = [];
@@ -348,6 +355,9 @@ export function simulate(content: Content, days: number, seed = 12345, sessions?
   // Seconds of active play, and real seconds (active plus time away), so far.
   let active = 0;
   let real = 0;
+  // Families that left hungry, and when hunger first came.
+  let leftHungry = 0;
+  let firstHungerAt: number | null = null;
   const DAY = 86400;
   const done = () => (sessions ? real >= days * DAY : s.time >= days * daySeconds);
   // Level times and where the first hour's renown came from (the renown tally, by source).
@@ -406,11 +416,13 @@ export function simulate(content: Content, days: number, seed = 12345, sessions?
       continue;
     }
     let before = s;
-    s = botDecide(s, content);
+    s = botDecide(s, content, think);
     note(before, s);
-    for (let i = 0; i < THINK_SECONDS; i++) {
+    for (let i = 0; i < think; i++) {
       before = s;
       s = tick(s, content, 1);
+      if (s.villagers < before.villagers && before.hunger > 0) leftHungry += before.villagers - s.villagers;
+      if (s.hunger > 0 && firstHungerAt === null) firstHungerAt = s.time;
       active++;
       real++;
       if (active % 3600 === 0) renownByHour.push({ ...s.renownTally.total });
@@ -456,5 +468,5 @@ export function simulate(content: Content, days: number, seed = 12345, sessions?
       full = 0;
     }
   }
-  return { rows, firsts, firstIncomeAt, unlockTimes, milestones, raids, eatingRiceSeconds, pistas: s.stats.pistas ?? 0, levelTimes, levelAt, renownLog, renownByHour };
+  return { rows, firsts, firstIncomeAt, unlockTimes, milestones, raids, eatingRiceSeconds, pistas: s.stats.pistas ?? 0, levelTimes, levelAt, renownLog, renownByHour, leftHungry, firstHungerAt };
 }

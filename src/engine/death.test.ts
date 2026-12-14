@@ -117,7 +117,8 @@ describe("deaths", () => {
   it("hunger: only after families have already left, then one every everySeconds", () => {
     const at0 = hungerDeathAt(content);
     expect(at0).toBeGreaterThan(content.events.hunger!.graceSeconds + content.events.hunger!.secondsPerVillagerLeaving);
-    const s = withState({ villagers: 6, resources: { rice: 0, wood: 0, gold: 0 }, hunger: at0 - 1 });
+    // An established barangay (a new one is spared for its first minutes: fairStart.test.ts).
+    const s = withState({ villagers: 6, resources: { rice: 0, wood: 0, gold: 0 }, hunger: at0 - 1, foundedAt: -5000 });
     expect(updateDeaths(s, { ...s, hunger: at0 - 0.5 }, calm, 0.5).villagers).toBe(6);
     const one = updateDeaths(s, { ...s, hunger: at0 }, calm, 1);
     expect(one.villagers).toBe(5);

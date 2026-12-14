@@ -254,3 +254,9 @@ function typhoonStrikes(state: GameState, content: Content, second: number, rng:
     nextEventAt: { ...state.nextEventAt, [typhoon.id]: second + typhoon.cooldownSeconds },
   };
 }
+
+/** A fair start: nobody leaves or dies of hunger in a new barangay's first minutes (gutom newGameSeconds). */
+export function hungerSpared(state: GameState, content: Content): boolean {
+  const g = content.events.hunger;
+  return !!g && state.time - state.foundedAt < g.newGameSeconds;
+}

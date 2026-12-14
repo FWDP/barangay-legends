@@ -32,8 +32,9 @@ describe("new game", () => {
     expect(tileAt(s.map, house.x, house.y)).toBe("cleared");
     // Pagkain to eat and wood for a first house and field (the tutorial's steps); Palay (a
     // prestige grain) comes later, from a Palayan.
-    expect(s.resources).toEqual({ food: 40, rice: 0, wood: 25, gold: 0, salt: 0, wine: 0 });
-    expect(s.foodStore).toEqual({ ground: 0, fresh: 0, live: 0, preserved: 40 });
+    // Enough Pagkain for ten minutes with no buildings (a fair start).
+    expect(s.resources).toEqual({ food: 320, rice: 0, wood: 25, gold: 0, salt: 0, wine: 0 });
+    expect(s.foodStore).toEqual({ ground: 0, fresh: 0, live: 0, preserved: 320 });
     expect(housing(s, content)).toBe(5);
   });
 
@@ -58,10 +59,10 @@ describe("new game", () => {
 describe("gather", () => {
   it("adds one Pagkain or wood per click without mutating state; Palay isn't gathered", () => {
     const s = newGame(content);
-    expect(gather(s, content, "food").resources.food).toBe(41);
+    expect(gather(s, content, "food").resources.food).toBe(s.resources.food + 1);
     expect(gather(s, content, "wood").resources.wood).toBe(s.resources.wood + 1);
     expect(gather(s, content, "rice")).toBe(s);
-    expect(s.resources.food).toBe(40);
+    expect(s.resources.food).toBe(content.rules.start.resources.food);
   });
 });
 

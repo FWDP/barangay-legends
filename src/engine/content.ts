@@ -1015,6 +1015,8 @@ export interface HungerEvent {
   description: string;
   graceSeconds: number;
   secondsPerVillagerLeaving: number;
+  /** A fair start: in a new game's first this many seconds, nobody leaves or dies of hunger. */
+  newGameSeconds: number;
 }
 
 export interface Season {
@@ -1601,7 +1603,7 @@ export function validateEvent(raw: unknown, file = "event"): EventDef {
   switch (raw.type) {
     case "hunger":
       checkStrings(raw, ["icon"], file);
-      checkNumbers(raw, ["graceSeconds"], file);
+      checkNumbers(raw, ["graceSeconds", "newGameSeconds"], file);
       checkNumbers(raw, ["secondsPerVillagerLeaving"], file, true);
       break;
     case "seasons":

@@ -8,7 +8,7 @@ import { brewWine, emptyStore, feed, holdPista, restKaingin, foodCaps, foodGroup
 import { GENDERS, syncResidents, type Gender, type Resident } from "./residents";
 import { makeHousehold, setHonorific, setRulerGender, type Household } from "./household";
 import { RESOURCES, SOCIAL_CLASSES, type BuildingDef, type Content, type Resource, type ResourceAmounts, type SocialClass } from "./content";
-import { isHungry, seasonMultiplier, updateEvents } from "./events";
+import { hungerSpared, isHungry, seasonMultiplier, updateEvents } from "./events";
 import {
   autoPlaceTile,
   bridgeSpan,
@@ -1205,7 +1205,8 @@ function step(state: GameState, content: Content, dt: number): GameState {
   const crowded = !hungry && villagers > homes;
 
   if (hungry) {
-    const leaving = gutom ? Math.min(dt, Math.max(0, hunger - gutom.graceSeconds)) : 0;
+    // A fair start: nobody leaves in a new barangay's first minutes (the adviser warns instead).
+    const leaving = gutom && !hungerSpared(state, content) ? Math.min(dt, Math.max(0, hunger - gutom.graceSeconds)) : 0;
     migration = Math.min(migration, 0);
     if (gutom && leaving > 0) {
       migration -= leaving / gutom.secondsPerVillagerLeaving;

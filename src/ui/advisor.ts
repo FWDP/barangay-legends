@@ -3,7 +3,7 @@
 // progress, how often each tip was shown) is kept per browser, apart from the save.
 // Pure functions, so the rules (one tip per 90 s, at most 3 repeats...) are tested.
 import type { Content } from "../engine/content";
-import { isBurning, isHungry } from "../engine/events";
+import { hungerSpared, isBurning, isHungry } from "../engine/events";
 import { workforce } from "../engine/clearing";
 import { buildingWorkers, owned, rates, unreachableWorkplaces, type GameState } from "../engine/game";
 import { directionFrom, raidLanding } from "../engine/border";
@@ -170,7 +170,11 @@ export function observe(session: AdvisorSession, state: GameState, content: Cont
   const food = state.resources.food;
   const net = rates(state, content).net.food;
   const defsById = new Map(content.buildings.map((d) => [d.id, d]));
-  if (food > 0 && net < 0 && food / -net <= RICE_WARNING_SECONDS) active.set("rice-low", { seconds: Math.ceil(food / -net) });
+  // In a new barangay's first minutes (when nobody leaves from hunger), a gentle word with what
+  // to do, a little earlier; later, the usual warning.
+  if (hungerSpared(state, content)) {
+    if ((food > 0 && net < 0 && food / -net <= RICE_WARNING_SECONDS * 2) || isHungry(state)) active.set("food-low-start", {});
+  } else if (food > 0 && net < 0 && food / -net <= RICE_WARNING_SECONDS) active.set("rice-low", { seconds: Math.ceil(food / -net) });
 
   // Food falling while few villagers grow, fish or hunt (workplaces paused or empty). Only once
   // there's a food workplace: before the first, the rice-low tip says what to do.

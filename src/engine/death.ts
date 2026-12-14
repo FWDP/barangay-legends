@@ -10,6 +10,7 @@
 // a rite at the Dambana shortens it. The named are remembered in the history and the Libingan.
 // Workers and clearing crews are worked out from the villager count every step, so a death
 // simply leaves one fewer: a clearing job waits for another worker, a building's count drops.
+import { hungerSpared } from "./events";
 import type { Content } from "./content";
 import type { GameState } from "./game";
 import { addHistory, type HistoryEntry, type NamedVillager } from "./people";
@@ -125,7 +126,7 @@ export function updateDeaths(prev: GameState, next: GameState, content: Content,
     }
   }
   // Hunger, once families have already left.
-  const due = hungerDeathsBy(content, s.hunger) - hungerDeathsBy(content, prev.hunger);
+  const due = hungerSpared(s, content) ? 0 : hungerDeathsBy(content, s.hunger) - hungerDeathsBy(content, prev.hunger);
   for (let i = 0; i < due && s.villagers > 0; i++) {
     const others = s.named.filter((v) => v.role !== "warrior");
     s = die(s, content, "hunger", { candidates: others, pool: Math.max(1, s.villagers - s.warriors), second: Math.floor(t1) + i });

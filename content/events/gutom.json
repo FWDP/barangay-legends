@@ -3,7 +3,8 @@
   "type": "hunger",
   "name": "Gutom",
   "icon": "🍚",
-  "description": "When the rice runs out, villagers are too hungry to work. If the hunger lasts, families leave.",
+  "description": "When the rice runs out, villagers are too hungry to work. If the hunger lasts, families leave (never in a new barangay's first newGameSeconds: a fair start).",
   "graceSeconds": 30,
-  "secondsPerVillagerLeaving": 10
+  "secondsPerVillagerLeaving": 10,
+  "newGameSeconds": 1200
 }

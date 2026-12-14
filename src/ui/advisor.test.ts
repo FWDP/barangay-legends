@@ -31,7 +31,8 @@ const trigger = (m: AdvisorModel) => (m.message?.kind === "tip" ? m.message.trig
 const tipsModel = (state: GameState): AdvisorModel => newModel({ ...NEW_MEMORY, tutorial: "done" }, state, content);
 /** Plenty of rice and every worker building staffed: nothing to warn about. */
 const calmState = (patch: Partial<GameState> = {}) =>
-  withState({ resources: { rice: 1000, wood: 0, gold: 0, food: 1000, salt: 0, wine: 0 }, villagers: 2, time: 10, ...patch });
+  // An established barangay (a new one's first minutes have their own gentler food warning).
+  withState({ resources: { rice: 1000, wood: 0, gold: 0, food: 1000, salt: 0, wine: 0 }, villagers: 2, time: 10, foundedAt: -5000, ...patch });
 
 describe("adviser tutorial", () => {
   it("walks through the steps as the player completes them", () => {

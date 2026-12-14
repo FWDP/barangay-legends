@@ -72,7 +72,7 @@ different form, and some (prestige and Dangal, export codes) isn't built yet.
   evenings under the silong and by the fire, music (agong and flutes; kulintang for Maranao),
   children's play, and a Pista with dancing and guests; free time makes people happier, working
   all the time tires them. The Bahay Kubo is a house on posts whose ladder is pulled up at night;
-  moving one is bayanihan. New games start with foraging, a Gabihan or Kaingin and a second kubo.
+  moving one is bayanihan. New games start with foraging, a second kubo and a Gabihan or Kaingin.
 - **Where villagers come from:** births in a Bahay Kubo (fed, room, happiness) and newcomers
   with a reason (land, marriage, alliance, a trader who stays, kin from a raided ally), told in
   the Balita; children grow up after `rules.population.childDays`, don't work and eat less;
@@ -188,7 +188,7 @@ Five rules decide every scope question. If a feature breaks one, it waits.
 
 ## Core gameplay loop
 
-The player starts as a new datu with 5 villagers, 1 bahay kubo and 10 rice, and grows the barangay one decision at a time. The loop repeats every few minutes:
+The player starts as a new datu with 5 villagers, 1 bahay kubo, 320 Pagkain (ten minutes of food) and 25 wood (a first house and field), and grows the barangay one decision at a time. The loop repeats every few minutes:
 
 1. **Gather.** Click to gather rice and wood early on. Assigned villagers gather automatically later.
 2. **Build.** Spend resources on buildings that produce more resources or house more villagers.
