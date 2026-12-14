@@ -63,6 +63,7 @@ import { landingKnown, shoreCoverage } from "../engine/defense";
 import { sheltered } from "../engine/border";
 import { fill, type GameText } from "./uiContent";
 import { usePerformanceMode, type Lang } from "./settings";
+import { forestKind } from "./forestLook";
 import { useReducedMotion, VillagerLayer, type Clash, type NamedHit } from "./VillagerLayer";
 import type { Tapped } from "./villagers";
 import { dockPoint, fromTop, riverPath, SAIL_SECONDS, sailToLanding, waitIndex } from "./visitors";
@@ -829,6 +830,7 @@ export function BarangayMap(props: {
             fireX={isPlaza(map, x, y) && fire ? fire.x - x : undefined}
             fireY={isPlaza(map, x, y) && fire ? fire.y - y : undefined}
             beach={tile !== "sea" && tile !== "river" && tile !== "bridge" && NEIGHBOURS.some(([dx, dy]) => tileAt(map, x + dx, y + dy) === "sea")}
+            palm={tile === "forest" && forestKind(map, x, y) === "palm"}
             datuLevel={isPlaza(map, x, y) ? state.datuLevel : undefined}
             houseStyle={isPlaza(map, x, y) ? houseStyleFor(state, content) : undefined}
             building={building}
@@ -1300,8 +1302,10 @@ const Cell = memo(function Cell(props: {
   warn?: string | null;
   /** Land by the sea: drawn as sandy beach. */
   beach?: boolean;
+  /** A forest tile of palms (coast and riverside patches), not broadleaf trees (forestLook.ts). */
+  palm?: boolean;
 }) {
-  const { x, y, tile, plaza, datuLevel, houseStyle, houseAt, houseSize, fireX, fireY, underHouse, clearing, ground, building, fresh, lifted, target, ghost, glow, spirit, onSpiritKey, clearable, hint, progress, onActivate, pathPreview, waiting, picked, guard, deck, deckPreview, cantCross, beach, warn, shore, shoreText } = props;
+  const { x, y, tile, plaza, datuLevel, houseStyle, houseAt, houseSize, fireX, fireY, underHouse, clearing, ground, building, fresh, lifted, target, ghost, glow, spirit, onSpiritKey, clearable, hint, progress, onActivate, pathPreview, waiting, picked, guard, deck, deckPreview, cantCross, beach, warn, shore, shoreText, palm } = props;
   const h = hash(x, y);
   const valid = typeof target === "number";
   const paddy = building?.def.produces?.rice;
@@ -1321,7 +1325,7 @@ const Cell = memo(function Cell(props: {
       {pathPreview && <div aria-hidden className="daan-tile pointer-events-none absolute inset-0 opacity-70" />}
       {tile === "forest" && progress === null && (
         <span aria-hidden className="pointer-events-none text-[0.95em] leading-none">
-          {h < 70 && !beach ? "🌳" : "🌴"}
+          {palm ? "🌴" : "🌳"}
         </span>
       )}
       {guard && <div aria-hidden className="pointer-events-none absolute inset-0 bg-sky-200/15 shadow-[inset_0_0_10px_rgb(186_230_253_/_0.45)]" />}
