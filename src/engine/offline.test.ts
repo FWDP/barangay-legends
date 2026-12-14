@@ -178,9 +178,10 @@ describe("offline progress: nothing harmful", () => {
     expect(second.out).toEqual(first.out);
     // AI barangays keep growing while the player is away (they clear land), about three times
     // bigger after 8 hours than before the balance pass, so the budget is a little larger. The
-    // faster of two runs is timed: the first also warms the JavaScript engine up, which on a slow
-    // CI machine alone can take it over the budget.
-    expect(Math.min(first.ms, second.ms)).toBeLessThan(2000);
+    // faster of two runs is timed: the first also warms the JavaScript engine up. About 1 s on a
+    // laptop; the GitHub runner, sharing its CPU with the other test files, takes over 2 s, so the
+    // budget is 4 s (a real slowdown is several times that).
+    expect(Math.min(first.ms, second.ms)).toBeLessThan(4000);
   });
 });
 
