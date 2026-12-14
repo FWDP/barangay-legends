@@ -57,6 +57,7 @@ import { LevelChip } from "./LevelBadge";
 import { localRanking, RankingDialog } from "./Ranking";
 import { Celebration } from "./Celebration";
 import { ReportDialog as ProblemReportDialog, SaveDialog } from "./SaveTools";
+import { PersistNotice } from "./PersistNotice";
 import { fill, type GameText } from "./uiContent";
 import { buildingIcon, burialLook } from "./buildingArt";
 import { honorificFor, householdOf, rulerTitle } from "../engine/household";
@@ -373,7 +374,7 @@ export function App() {
   const [screen, setScreen] = useState<"title" | "game">("title");
   // The "While you were away" story pauses the game, so its warnings don't run while the player reads.
   const [away, setAway] = useState<string[] | null>(null);
-  const { state, dispatch, onReset, startNew, hasSave, continueGame, replaceGame } = useGame(screen === "game" && away === null);
+  const { state, dispatch, onReset, startNew, hasSave, continueGame, replaceGame, loadStatus, storageOk } = useGame(screen === "game" && away === null);
   // What the player sees: the healer's hut named in the barangay's tradition's words (traditionNames.ts).
   const content = withTraditionNames(baseContent, state.tradition);
   const [muted, setMutedState] = useState(isMuted);
@@ -878,7 +879,30 @@ export function App() {
     if (muted) sfx.click(); // just unmuted: confirm with a tick
   };
 
+  // Keeping progress: a save that couldn't be read, no storage, or an in-app browser (persistence.ts).
+  const persistNotice = <PersistNotice status={loadStatus} storageOk={storageOk} game={ui.game} lang={lang} />;
   const helpPanel = <HelpPanel open={helpOpen} onClose={() => setHelpOpen(false)} help={ui.help} lang={lang} content={content} />;
+
+  // A saved game always continues on load (never a new game in its place): the time away is
+  // credited and told, straight into the barangay.
+  function continueSaved() {
+    const away = continueGame();
+    if (away) {
+      const lines = offlineStory(away.report, away.before, away.after, content, awayPeopleLines(away.before, away.after, content, ui.game, lang));
+      if (lines.length) {
+        setAway(lines);
+        setAwayWatch(expeditionsBetween(away.after, away.before.time, away.after.time).map((e) => e.id));
+      }
+    }
+    setScreen("game");
+  }
+  const continued = useRef(false);
+  useEffect(() => {
+    if (hasSave && !continued.current) {
+      continued.current = true;
+      continueSaved();
+    }
+  }, []);
 
   if (screen === "title") {
     return (
@@ -892,18 +916,7 @@ export function App() {
           muted={muted}
           onToggleSound={toggleSound}
           onHelp={() => setHelpOpen(true)}
-          onContinue={() => {
-            // Credit the time since the last save, then tell what happened.
-            const away = continueGame();
-            if (away) {
-              const lines = offlineStory(away.report, away.before, away.after, content, awayPeopleLines(away.before, away.after, content, ui.game, lang));
-              if (lines.length) {
-                setAway(lines);
-                setAwayWatch(expeditionsBetween(away.after, away.before.time, away.after.time).map((e) => e.id));
-              }
-            }
-            setScreen("game");
-          }}
+          onContinue={continueSaved}
           onNewGame={(names, mode) => {
             // Only local play exists; online (see online.ts) will branch here.
             if (mode !== "local") return;
@@ -913,6 +926,7 @@ export function App() {
           }}
         />
         {helpPanel}
+        {persistNotice}
       </>
     );
   }
@@ -1502,6 +1516,7 @@ export function App() {
       <VictoryDialog state={state} content={content} waiting={unseenReport(state, seenReport) !== undefined} />
       <FloatLayer />
       {helpPanel}
+      {persistNotice}
       <BaleteDialog
         open={baleteAsk}
         onCancel={() => setBaleteAsk(false)}

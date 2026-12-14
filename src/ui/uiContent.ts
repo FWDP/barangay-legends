@@ -205,6 +205,7 @@ export const GAME_TEXT = {
   ruler: { label: [], woman: [], man: [], changeOnce: [], changed: [], honorific: ["term"], honorificTip: [] },
   gather: { food: [], foodLabel: ["amount"], wood: [], woodLabel: ["amount"] },
   howToGet: { food: [], rice: [], wood: [], gold: [], salt: [], wine: [], empty: [] },
+  persist: { inApp: [], copyLink: [], copied: [], exportHint: [], noStorage: [], broken: [], dismiss: [] },
   pests: { rats: ["amount"], locustComing: ["time"], locust: ["time"], boar: [] },
   stockpile: { label: [], tip: ["cap"], over: ["cap", "percent"], stop: ["stop"], stopLabel: [] },
   healing: { inside: ["n"], others: ["n"], none: [], home: ["n"], badge: ["n"] },

@@ -1365,6 +1365,54 @@ export function saveGame(state: GameState, storage: KeyValueStore = localStorage
   }
 }
 
+/** Where a save that couldn't be read is kept, so it is never lost (see loadSavedGame). */
+export const BACKUP_KEY = "barangay-legends/save-backup";
+
+/** How loading went: a save continued, none there, one that couldn't be read (kept as a backup), or no storage at all. */
+export type LoadStatus = "saved" | "none" | "broken" | "unavailable";
+
+/**
+ * Loads the saved game and says how it went. A save that can't be read (broken, or from a newer
+ * version) is copied to BACKUP_KEY before anything can overwrite it, and a new game is offered
+ * in its place; the UI tells the player instead of starting over silently.
+ */
+export function loadSavedGame(content: Content, storage: KeyValueStore = localStorage, seed?: number): { state: GameState; status: LoadStatus } {
+  let json: string | null;
+  try {
+    json = storage.getItem(SAVE_KEY);
+  } catch {
+    return { state: newGame(content, seed), status: "unavailable" };
+  }
+  if (!json) return { state: newGame(content, seed), status: "none" };
+  let state: GameState | null = null;
+  try {
+    state = parseSave(json, content);
+  } catch {
+    state = null;
+  }
+  if (state) return { state, status: "saved" };
+  try {
+    storage.setItem(BACKUP_KEY, json);
+  } catch {
+    // Storage full: the broken save is still under SAVE_KEY until a new game is saved.
+  }
+  return { state: newGame(content, seed), status: "broken" };
+}
+
+/** Can this storage keep a save (not blocked, not private mode with no room)? */
+export function storageWorks(storage: KeyValueStore | null | undefined): boolean {
+  if (!storage) return false;
+  try {
+    const key = "barangay-legends/probe";
+    storage.setItem(key, "1");
+    const ok = storage.getItem(key) === "1";
+    storage.removeItem(key);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 /** Loads the saved game, or starts a new one with `seed` if there is none. */
 export function loadGame(content: Content, storage: KeyValueStore = localStorage, seed?: number): GameState {
   try {

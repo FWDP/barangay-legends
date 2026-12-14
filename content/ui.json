@@ -2070,6 +2070,36 @@
       "fil": "Wala ka pa nito."
     }
   },
+  "persist": {
+    "inApp": {
+      "en": "To keep your progress, open this in Safari or Chrome. Browsers inside Messenger, Instagram and other apps can forget your game.",
+      "fil": "Para hindi mawala ang iyong laro, buksan ito sa Safari o Chrome. Maaaring makalimutan ng browser sa loob ng Messenger, Instagram at iba pang app ang iyong laro."
+    },
+    "copyLink": {
+      "en": "Copy link",
+      "fil": "Kopyahin ang link"
+    },
+    "copied": {
+      "en": "Link copied: paste it in Safari or Chrome",
+      "fil": "Nakopya ang link: i-paste sa Safari o Chrome"
+    },
+    "exportHint": {
+      "en": "You can also keep a copy: ⚙️ Settings → Save and load → copy your save code.",
+      "fil": "Maaari ka ring magtabi ng kopya: ⚙️ Settings → I-save at i-load → kopyahin ang save code."
+    },
+    "noStorage": {
+      "en": "This browser won't keep your game (private mode or storage blocked): your progress will be lost when you close it. Open the game in a normal Safari or Chrome window, or keep a save code from ⚙️ Settings → Save and load.",
+      "fil": "Hindi itatabi ng browser na ito ang iyong laro (private mode o naka-block ang storage): mawawala ang iyong progreso pagsara mo. Buksan ang laro sa karaniwang Safari o Chrome, o magtabi ng save code mula sa ⚙️ Settings → I-save at i-load."
+    },
+    "broken": {
+      "en": "Your saved game couldn't be read. It is kept safe as a backup in this browser, and a new game won't erase it. Please tell us (⚙️ Settings → Report a problem).",
+      "fil": "Hindi mabasa ang iyong naka-save na laro. Nakatabi ito bilang backup sa browser na ito, at hindi ito mabubura ng bagong laro. Pakisabi sa amin (⚙️ Settings → Mag-ulat ng problema)."
+    },
+    "dismiss": {
+      "en": "Got it",
+      "fil": "Sige"
+    }
+  },
   "ruler": {
     "label": {
       "en": "Your ruler",
