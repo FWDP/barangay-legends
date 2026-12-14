@@ -118,8 +118,20 @@ different form, and some (prestige and Dangal, export codes) isn't built yet.
   cleared coast tile can be walked to from the Bahay ng Datu; tapping the card says what to do and
   shows the coast (the Pangangalap may also stand on a river bank). The HUD shows every resource,
   even at 0 (dimmed), and says how to get each. The Pagkain at Yaman tab lists everyday food
-  first, then work and storage, then the valued goods (Palay, Asin) after a "Mahahalagang
-  kalakal" divider (`order` and `menuGroup` in the building files).
+  first and food storage (the Kamalig), then the valued goods (Palay, Asin) after a "Mahahalagang
+  kalakal" divider (`order` and `menuGroup` in the building files); work buildings (Woodcutter
+  Camp, Balangay Dock) have their own Gawain tab, and each card says what it makes.
+- **First friends playtest (phones):** progress is saved the moment the page is hidden or left and
+  every 5 seconds; a saved game always continues, a save that can't be read is kept as a backup,
+  and in-app browsers (Messenger, Instagram…) or blocked storage get a one-time warning. One panel
+  or tooltip at a time (`ui/panels.ts`); the adviser waits while one is open. A new game's HUD
+  starts simple and shows the Forest Balance, Ranggo, Aklat, season and Defense map as they first
+  matter. A six-step tutorial (forage, Bahay Kubo, Gabihan or Kaingin, Woodcutter Camp, clear a
+  tile, accept an easy trade) points at what to tap while time stands still (`GameState.tutorial`).
+  A fair start: 320 Pagkain and 25 wood, and nobody leaves or dies of hunger in the first 20
+  minutes (`events/gutom.json` newGameSeconds). Performance mode (on for phones): at most 20
+  villager sprites, fewer animations, a lighter night. Forests grow in patches: palms by the coast
+  and river, broadleaf inland (`ui/forestLook.ts`).
 - **Renown:** Kabantugan raises the barangay through 20 levels with rewards and titles, on
   rising thresholds: each level needs a bigger step than the one before (`rules.kabantugan.levelAt`).
   Sources: every 10 villagers, Mga Gawain tasks, Aklat entries, Bahay ng Datu levels, a new
