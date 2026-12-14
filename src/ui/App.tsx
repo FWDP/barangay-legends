@@ -60,6 +60,8 @@ import { ReportDialog as ProblemReportDialog, SaveDialog } from "./SaveTools";
 import { PersistNotice } from "./PersistNotice";
 import { useOpenPanel, useSyncedPanel } from "./panels";
 import { useHudReveal } from "./reveal";
+import { TutorialSpotlight } from "./TutorialSpotlight";
+import { targetCard, targetSelector } from "./tutorialTarget";
 import { fill, type GameText } from "./uiContent";
 import { buildingIcon, burialLook } from "./buildingArt";
 import { honorificFor, householdOf, rulerTitle } from "../engine/household";
@@ -192,6 +194,7 @@ function ClearSelectionBar(props: { state: GameState; selection: { x: number; y:
         <button
           type="button"
           disabled={can === 0}
+          data-clear-confirm
           onClick={onClear}
           className="game-btn border-2 border-green-950 bg-green-700 px-2.5 py-1 text-sm font-semibold text-white disabled:opacity-50"
         >
@@ -486,7 +489,8 @@ export function App() {
   const offer = state.region?.offer ?? null;
   const offerKey = offer ? `${offer.from}@${offer.expiresAt}` : "";
   useEffect(() => setOfferOpen(false), [offerKey]);
-  const sailing = !!offer && !reducedMotion && state.time - offerSetOut(content, offer) < SAIL_SECONDS;
+  // During the tutorial time stands still: its boat is already at the dock.
+  const sailing = !!offer && !reducedMotion && !state.tutorial && state.time - offerSetOut(content, offer) < SAIL_SECONDS;
 
   // Trading pauses from the raid warning until the waiting bangka is back at the dock (after the
   // clash, and the boat's way back: the same timing as on the map).
@@ -568,6 +572,18 @@ export function App() {
       state.eclipse !== null ||
       (state.tikbalang !== null && !state.tikbalang.wrong),
   });
+
+  // The tutorial (engine: time stands still while it runs). It ends when the adviser's steps are
+  // done or skipped, or with tips turned off (nothing would guide the player); its trade step
+  // brings one easy offer at once.
+  const tutorialStep = state.tutorial ? advisor.tutorialStep : null;
+  useEffect(() => {
+    if (screen !== "game" || !state.tutorial) return;
+    if (advisor.tutorial === "done" || advisor.tutorial === "skipped" || !settings.tips || (advisor.tutorial === "active" && advisor.tutorialStep === null)) dispatch({ type: "endTutorial" });
+  }, [screen, state.tutorial, advisor.tutorial, advisor.tutorialStep, settings.tips]);
+  useEffect(() => {
+    if (state.tutorial && tutorialStep && "offerAccepted" in tutorialStep.done && !state.region?.offer) dispatch({ type: "tutorialOffer" });
+  }, [state.tutorial, tutorialStep?.id, !!state.region?.offer]);
 
   // Moving uses the same placing mode as building, with the building picked up first.
   const moved = moving ? buildingAt(state, moving.x, moving.y) : undefined;
@@ -1327,6 +1343,7 @@ export function App() {
         <BuildToolbar
           state={state}
           content={content}
+          focus={tutorialStep ? targetCard(tutorialStep.target, state, content) : null}
           onShowCoast={() => {
             const at = nearestCoast(state.map);
             if (at) setLookAt((l) => ({ at, n: (l?.n ?? 0) + 1 }));
@@ -1547,6 +1564,15 @@ export function App() {
       <NoticeDialog notice={away ? null : (state.notices[0] ?? null)} onDismiss={() => dispatch({ type: "dismissNotice" })} />
       <VictoryDialog state={state} content={content} waiting={unseenReport(state, seenReport) !== undefined} />
       <FloatLayer />
+      {/* The tutorial points at what to tap, and says the game is waiting. */}
+      {tutorialStep && view === "barangay" && (
+        <>
+          <TutorialSpotlight selector={targetSelector(tutorialStep.target, state, content, { placing: selected, selection: selection.length, offerOpen })} />
+          <div role="status" className="pointer-events-none fixed top-28 left-2 z-40 rounded-full bg-stone-900/80 px-2.5 py-0.5 text-xs font-semibold text-amber-100 shadow sm:top-24">
+            ⏸ {ui.game.tutorial.paused[lang]}
+          </div>
+        </>
+      )}
       {helpPanel}
       {persistNotice}
       <BaleteDialog

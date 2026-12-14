@@ -230,6 +230,7 @@ export function OfferBar(props: {
     return (
       <button
         type="button"
+        data-offer-bar
         onClick={onOpen}
         className="wood-panel pointer-events-auto flex max-w-full items-center gap-2 rounded-xl border-2 border-amber-950/70 px-3 py-1.5 text-left text-xs leading-tight text-amber-50 shadow-lg sm:text-sm"
       >
@@ -261,6 +262,7 @@ export function OfferBar(props: {
         <button
           type="button"
           aria-disabled={pay.short}
+          data-offer-accept
           onClick={() => !pay.short && dispatch({ type: "acceptOffer" })}
           className={`game-btn border-2 px-2 py-1 text-xs font-semibold ${pay.short ? "cursor-not-allowed border-red-950 bg-stone-600 text-red-100" : "border-green-950 bg-green-700 text-white"}`}
         >

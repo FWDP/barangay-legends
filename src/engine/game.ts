@@ -58,6 +58,7 @@ import { upgradeBuilding } from "./upgrades";
 import { curveFactor } from "./curve";
 import { softCapFactor } from "./stockpile";
 import { applyRenown } from "./kabantugan";
+import { tutorialOffer } from "./tradeOffers";
 import { newRenownTally, type RenownTally } from "./renown";
 import { nightFactor } from "./daynight";
 import { hasEntrance, updateDoors } from "./doors";
@@ -85,7 +86,7 @@ import {
   type TikbalangTrick,
 } from "./worship";
 
-export const STATE_VERSION = 40;
+export const STATE_VERSION = 41;
 
 export interface PlacedBuilding {
   /** Building id from content/buildings. */
@@ -270,6 +271,12 @@ export interface GameState {
   levelRewarded: number;
   /** Renown by source, and today's repeatable renown against the daily caps (renown.ts). */
   renownTally: RenownTally;
+  /**
+   * The first-game tutorial is running: time stands still (no hunger, events, raids, sickness,
+   * fires or trade offers, online or away) while the player follows its steps. Ended by
+   * finishing or skipping it (the endTutorial command).
+   */
+  tutorial: boolean;
   /** Game time the barangay was founded: day 1 (Araw 1) starts here. */
   foundedAt: number;
   /** A dev command (?dev=1) was used on this save: kept apart from real play (e.g. for rankings). */
@@ -294,6 +301,8 @@ export function newGame(
   seed: number = DEFAULT_SEED,
   withRegion = true,
   names: { name?: string; datu?: string; gender?: Gender } = {},
+  /** tutorial: start with the tutorial running, time standing still until it ends (a player's new game). */
+  opts: { tutorial?: boolean } = {},
 ): GameState {
   const { start } = content.rules;
   const resources = Object.fromEntries(RESOURCES.map((r) => [r, start.resources[r] ?? 0])) as Record<
@@ -357,6 +366,7 @@ export function newGame(
     kabantugan: 0,
     levelRewarded: 1,
     renownTally: newRenownTally(),
+    tutorial: opts.tutorial ?? false,
     foundedAt: 0,
     devSave: false,
     achievedAt: { renown: 0, defended: 0, aklat: 0 },
@@ -916,6 +926,10 @@ export function setPaused(state: GameState, content: Content, x: number, y: numb
  */
 export type Command =
   | { type: "gather"; resource: Resource }
+  /** The tutorial ends (finished or skipped): time runs again. */
+  | { type: "endTutorial" }
+  /** The tutorial's trade step: a nearby boat brings one easy offer at once (tradeOffers.ts). */
+  | { type: "tutorialOffer" }
   /** The player looked at a villager (tapped them): who they met, for the Aklat entries on dress and classes. */
   | { type: "meet"; cls: SocialClass; datu?: boolean }
   /** The player opened the Bahay ng Datu (for the Aklat entry on how settlements were laid out). */
@@ -1048,6 +1062,10 @@ function applyCommand(state: GameState, content: Content, command: Command): Gam
       return guard(state, content, command.neighbor, command.warriors);
     case "acceptOffer":
       return acceptOffer(state, content);
+    case "endTutorial":
+      return state.tutorial ? { ...state, tutorial: false } : state;
+    case "tutorialOffer":
+      return tutorialOffer(state, content);
     case "declineOffer":
       return declineOffer(state);
     case "choose":
@@ -1149,6 +1167,8 @@ const EPSILON = 1e-9;
 
 /** Advances the game by `seconds`. Long spans are split into steps of at most 1 second. */
 export function tick(state: GameState, content: Content, seconds: number): GameState {
+  // The tutorial waits for the player: nothing happens until a step is done (or it is skipped).
+  if (state.tutorial) return state;
   let s = state;
   let left = Math.max(0, seconds);
   while (left > EPSILON) {

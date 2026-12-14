@@ -287,9 +287,13 @@ export function observe(session: AdvisorSession, state: GameState, content: Cont
 
 /** Is this tutorial step done? Built steps count buildings beyond the ones the barangay started with. */
 export function stepDone(step: TutorialStep, state: GameState, content: Content, events: TutorialEvent[]): boolean {
-  if ("event" in step.done) return events.includes(step.done.event);
-  const id = step.done.built;
-  return owned(state, id) > (content.rules.start.buildings[id] ?? 0);
+  const d = step.done;
+  if ("event" in d) return events.includes(d.event);
+  if ("foraged" in d) return (state.stats.foraged ?? 0) >= d.foraged;
+  if ("clearing" in d) return state.clearing.length > 0 || state.tilesCleared > 0;
+  if ("offerAccepted" in d) return (state.stats.offersAccepted ?? 0) > 0;
+  const ids = Array.isArray(d.built) ? d.built : [d.built];
+  return ids.some((id) => owned(state, id) > (content.rules.start.buildings[id] ?? 0));
 }
 
 /** The tutorial step to show, or null once every step is done. */

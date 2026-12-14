@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Content } from "../engine/content";
 import type { GameState } from "../engine/game";
-import { advise, dismiss, newModel, noteEvent, parseMemory, skipTutorial, type AdvisorModel, type Message } from "./advisor";
+import { advise, currentStep, dismiss, newModel, noteEvent, parseMemory, skipTutorial, type AdvisorModel, type Message } from "./advisor";
 import type { Lang } from "./settings";
 import type { AdvisorDef, GameText, TutorialEvent } from "./uiContent";
 
@@ -37,8 +37,12 @@ export function useAdvisor(state: GameState, content: Content, advisor: AdvisorD
     }
   }, [model.memory]);
 
+  // The tutorial step waiting for the player (whatever the bubble shows), for the spotlight and pause.
+  const tutorialStep = model.memory.tutorial === "active" || model.memory.tutorial === "new" ? currentStep(advisor, state, content, model.memory.events) : null;
   return {
     message: model.message,
+    tutorial: model.memory.tutorial,
+    tutorialStep: tutorialStep === null ? null : advisor.tutorial[tutorialStep],
     note: useCallback((e: TutorialEvent) => setModel((m) => run(noteEvent(m, e))), [run]),
     dismiss: useCallback(() => setModel(dismiss), []),
     skip: useCallback(() => setModel((m) => skipTutorial(m, latest.current.state.time)), []),

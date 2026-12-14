@@ -8,7 +8,6 @@ import {
   MAX_REPEATS,
   newModel,
   NEW_MEMORY,
-  noteEvent,
   parseMemory,
   skipTutorial,
   TIP_GAP_SECONDS,
@@ -36,12 +35,12 @@ const calmState = (patch: Partial<GameState> = {}) =>
 
 describe("adviser tutorial", () => {
   it("walks through the steps as the player completes them", () => {
-    let s = newGame(content, 7);
+    let s = newGame(content, 7, true, {}, { tutorial: true });
     let m = advise(newModel(NEW_MEMORY, s, content), input(s));
-    expect(m.message).toMatchObject({ kind: "tutorial", stepId: "gather", step: 1, total: advisor.tutorial.length });
+    expect(m.message).toMatchObject({ kind: "tutorial", stepId: "forage", step: 1, total: advisor.tutorial.length });
 
-    s = apply(s, content, { type: "gather", resource: "wood" });
-    m = advise(noteEvent(m, "gather"), input(s));
+    for (let i = 0; i < 3; i++) s = apply(s, content, { type: "gather", resource: "food" });
+    m = advise(m, input(s));
     expect(m.message).toMatchObject({ stepId: "build-house" });
 
     // The starting house doesn't count: the player builds one.
@@ -50,7 +49,18 @@ describe("adviser tutorial", () => {
     expect(m.message).toMatchObject({ stepId: "build-field" });
 
     const field = { ...house, buildings: [...house.buildings, at("gabihan", s.map.plaza.x - 1, s.map.plaza.y)] };
-    m = advise(noteEvent(noteEvent(m, "menu"), "rehiyon"), input(field));
+    m = advise(m, input(field));
+    expect(m.message).toMatchObject({ stepId: "build-camp" });
+
+    const camp = { ...field, buildings: [...field.buildings, at("woodcutter-camp", s.map.plaza.x - 2, s.map.plaza.y)] };
+    m = advise(m, input(camp));
+    expect(m.message).toMatchObject({ stepId: "clear-forest" });
+
+    const clearing = { ...camp, tilesCleared: 1 };
+    m = advise(m, input(clearing));
+    expect(m.message).toMatchObject({ stepId: "trade" });
+
+    m = advise(m, input({ ...clearing, stats: { ...clearing.stats, offersAccepted: 1 } }));
     expect(m.message).toBeNull();
     expect(m.memory.tutorial).toBe("done");
   });

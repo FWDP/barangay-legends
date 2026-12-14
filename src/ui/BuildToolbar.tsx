@@ -3,6 +3,7 @@
 // (phone), with a Build button. The row fades at its edges and shows arrows when it
 // overflows. Tabs badge newly unlocked buildings; the adviser's or task's pick glows.
 import { usePanel, useSyncedPanel } from "./panels";
+import { scrollToShow } from "./tutorialTarget";
 import { shoreWatched } from "../engine/defense";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { RESOURCES, type BuildingDef, type Content } from "../engine/content";
@@ -127,8 +128,10 @@ export function BuildToolbar(props: {
   onShowConnections?: (on: boolean) => void;
   /** Pan the map to the coast (a locked building that needs the sea was tapped). */
   onShowCoast?: () => void;
+  /** A card to bring into view (a tutorial step or task needs it): its tab opens and the row scrolls to it. */
+  focus?: string | null;
 }) {
-  const { state, content, game, lang, selected, onSelect, roadActive, onRoad, recommend, onUpgradeDatu, defenseMap = false, onDefenseMap, defenseFresh = false, showConnections = false, onShowConnections, onShowCoast } = props;
+  const { state, content, game, lang, selected, onSelect, roadActive, onRoad, recommend, onUpgradeDatu, defenseMap = false, onDefenseMap, defenseFresh = false, showConnections = false, onShowConnections, onShowCoast, focus = null } = props;
   const t = game.build;
   const tabs = visibleTabs(content);
   const [tab, setTabState] = useState<BuildTab>(() => {
@@ -317,6 +320,19 @@ export function BuildToolbar(props: {
   const scrollBy = (dir: number) => row.current?.scrollBy({ left: dir * Math.max(120, row.current.clientWidth * 0.7), behavior: "smooth" });
 
   const items = inTab.map(itemFor);
+  // A card a tutorial step or task needs: open its tab, then scroll it into view (tutorialTarget.ts).
+  useEffect(() => {
+    if (focus && tabOfItem(content, focus) !== tab) setTab(tabOfItem(content, focus));
+  }, [focus]);
+  useLayoutEffect(() => {
+    const el = row.current;
+    const card = focus ? el?.querySelector<HTMLElement>(`[data-card-id="${focus}"]`) : null;
+    if (!el || !card) return;
+    const rowBox = el.getBoundingClientRect();
+    const cardBox = card.getBoundingClientRect();
+    const left = scrollToShow({ left: el.scrollLeft, width: el.clientWidth }, { left: cardBox.left - rowBox.left + el.scrollLeft, width: cardBox.width });
+    if (left !== null) el.scrollTo({ left, behavior: "smooth" });
+  }, [focus, tab]);
   // A labelled group's words (ui.json build: "valued" → valued, valuedTip).
   const groupText = (group: string, part: "label" | "tip") => {
     const key = part === "label" ? group : `${group}Tip`;
@@ -367,6 +383,7 @@ export function BuildToolbar(props: {
                 <button
                   type="button"
                   data-build-card
+                  data-card-id={it.id}
                   disabled={!it.affordable && !it.selected && it.id !== DATU && !it.siteLock}
                   draggable={it.affordable && it.id !== DAAN}
                   aria-pressed={it.selected}

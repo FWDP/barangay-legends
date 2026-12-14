@@ -12,15 +12,16 @@ const fresh = (patch: Partial<GameState> = {}, done: string[] = []) => withState
 const upTo = (id: string) => content.quests.slice(0, content.quests.findIndex((q) => q.id === id)).map((q) => q.id);
 
 describe("the task chain (content/quests)", () => {
-  it("has a few dozen tasks in teaching order, starting with foraging, a Gabihan or Kaingin and a kubo", () => {
+  it("has a few dozen tasks in teaching order, starting with foraging, a kubo and a Gabihan or Kaingin (as the tutorial does)", () => {
     expect(content.quests.length).toBeGreaterThanOrEqual(12);
     expect(content.quests.length).toBeLessThanOrEqual(36);
     const ids = content.quests.map((q) => q.id);
-    expect(ids.slice(0, 3)).toEqual(["forage", "first-gabihan", "first-kubo"]);
+    expect(ids.slice(0, 3)).toEqual(["forage", "first-kubo", "first-gabihan"]);
     // Never a task to gather rice (rice is a prestige grain now).
     for (const q of content.quests) expect(q.text.en.toLowerCase()).not.toMatch(/gather rice/);
     // The tasks the design asks for, in this order.
-    const wanted = ["forage", "first-gabihan", "first-kubo", "ten-villagers", "first-palayan", "clear-five", "daan-three", "first-kamalig", "tag-araw", "first-dock", "first-trade", "three-warriors", "defend-raid", "first-tributary"];
+    // Nothing early asks for Palay: the Palayan comes after the first Kamalig and trade.
+    const wanted = ["forage", "first-kubo", "first-gabihan", "first-camp", "ten-villagers", "clear-five", "daan-three", "first-kamalig", "accept-offer", "first-palayan", "tag-araw", "first-dock", "first-trade", "three-warriors", "defend-raid", "first-tributary"];
     const positions = wanted.map((id) => ids.indexOf(id));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
@@ -126,19 +127,19 @@ describe("task conditions", () => {
 describe("finishing tasks", () => {
   it("only the current task can finish; the next one follows", () => {
     const s = fresh({ buildings: [at("woodcutter-camp", 2, 2)] }, ["forage"]);
-    expect(currentTask(s, content)?.id).toBe("first-gabihan");
-    // The camp is built, but the Gabihan comes first.
+    expect(currentTask(s, content)?.id).toBe("first-kubo");
+    // The camp is built, but the house comes first.
     expect(checkTasks(s, content)).toBe(s);
-    // A Kaingin counts as well as a Gabihan; then the second house, then the camp already built.
+    // The second house, then a Kaingin (as good as a Gabihan), then the camp already built.
     const both = checkTasks({ ...s, buildings: [...s.buildings, at("kaingin", 8, 4), at("bahay-kubo", 5, 3), at("bahay-kubo", 4, 3)] }, content);
-    expect(both.gawainDone).toEqual(["forage", "first-gabihan", "first-kubo", "first-camp"]);
+    expect(both.gawainDone).toEqual(["forage", "first-kubo", "first-gabihan", "first-camp"]);
     expect(currentTask(both, content)?.id).toBe("ten-villagers");
   });
 
   it("pays resource rewards and notes each task in the history", () => {
-    const s = fresh({ resources: { rice: 0, wood: 0, gold: 0, food: 0, salt: 0, wine: 0 }, buildings: [at("gabihan", 1, 1)] }, ["forage"]);
+    const s = fresh({ resources: { rice: 0, wood: 0, gold: 0, food: 0, salt: 0, wine: 0 }, buildings: [at("gabihan", 1, 1)] }, ["forage", "first-kubo"]);
     const done = checkTasks(s, content);
-    expect(done.gawainDone).toEqual(["forage", "first-gabihan"]);
+    expect(done.gawainDone).toEqual(["forage", "first-kubo", "first-gabihan"]);
     expect(done.resources.wood).toBe(quest("first-gabihan").reward.resources!.wood);
     expect(done.history.at(-1)).toMatchObject({ kind: "task", task: "first-gabihan" });
   });
@@ -155,10 +156,10 @@ describe("finishing tasks", () => {
   });
 
   it("is checked every engine step", () => {
-    const s = fresh({ villagers: 5, resources: { rice: 100, wood: 100, gold: 0, food: 100, salt: 0, wine: 0 } }, ["forage"]);
+    const s = fresh({ villagers: 5, resources: { rice: 100, wood: 100, gold: 0, food: 100, salt: 0, wine: 0 } }, ["forage", "first-kubo"]);
     const built = apply(s, calm, { type: "build", building: "gabihan", x: 1, y: 1 });
     // A command doesn't finish tasks by itself (refused commands stay the same object)...
-    expect(built.gawainDone).toEqual(["forage"]);
+    expect(built.gawainDone).toEqual(["forage", "first-kubo"]);
     // ...the next step does.
     expect(tick(built, calm, 1).gawainDone).toContain("first-gabihan");
   });

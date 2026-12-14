@@ -2070,6 +2070,12 @@
       "fil": "Wala ka pa nito."
     }
   },
+  "tutorial": {
+    "paused": {
+      "en": "Paused: tutorial",
+      "fil": "Nakahinto: tutorial"
+    }
+  },
   "persist": {
     "inApp": {
       "en": "To keep your progress, open this in Safari or Chrome. Browsers inside Messenger, Instagram and other apps can forget your game.",

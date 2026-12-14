@@ -885,7 +885,7 @@ export function BarangayMap(props: {
   const path = useMemo(() => riverPath(map), [map]);
   const offer = state.region?.offer ?? null;
   // Only while its offer is still open: an answered or expired offer leaves no label.
-  const docked = offer && offer.expiresAt > state.time && !tradeHeld && !scenic && onBoat && path.length > 2 && (reducedMotion || state.time - offerSetOut(content, offer) >= SAIL_SECONDS);
+  const docked = offer && offer.expiresAt > state.time && !tradeHeld && !scenic && onBoat && path.length > 2 && (reducedMotion || state.tutorial || state.time - offerSetOut(content, offer) >= SAIL_SECONDS);
   const dock = docked ? { p: dockPoint(path, map.plaza), name: content.neighbors.find((n) => n.id === offer.from)?.name ?? offer.from } : null;
   // While trade is paused, a label where the bangka waits offshore. If it can't sit clear of the
   // controls it's left out: the offer bar at the top says the same thing.

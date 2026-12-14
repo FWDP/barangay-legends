@@ -1,5 +1,5 @@
 {
-  "_comment": "The datu's elder adviser. 'portrait' is an emoji, or an image in public/art written as '/art/<file>.png'. The tutorial runs in order; a step is done when its 'done' condition holds: {\"event\": \"gather\" | \"menu\" | \"rehiyon\"} (the player gathered, opened a building's menu, opened the Rehiyon map) or {\"built\": \"<building id>\"} (more of that building than the barangay started with). Tips: each line has an id, a trigger id and text in every language. Triggers: dambana (a Babaylan's Hut stands, no Dambana yet), forest-restless (Forest Balance below stage 1), forest-angry (below stage 2), aklat (the first 5 entries aren't found yet), rice-low (Pagkain will run out soon), food-workers, unstaffed, event-typhoon, event-fire, event-sickness, first-offer (one of a new game's first, easy trade offers, not yet accepted: what is traded, its worth in gold, how to Accept or decline), salt-offer (a coastal barangay offers Asin to a barangay with no Asinan), trade-offer (any other offer), refused-raids, raid-warning, blood-debt (the first time a feud with the player begins: someone died in a raid), idle, unlocked, no-path, old-paths, roads, borrowing, rice-full (the Palay store is full), bantayan-shore (the last raid landed where no Bantayan watched, and still none watches any landing point), defense-rework (once, after an old save's Kutas were split into Bantayan and Kuta). Text may use {building}, {neighbor}, {datu}, {seconds}, {direction}, {percent}, {farmers}, {villagers}, {give}, {want} and {gold} where the trigger provides them. A line may set \"max\" (1-3) to be shown fewer times. Add more lines for a trigger and the adviser rotates through them; each line is shown at most 3 times.",
+  "_comment": "The datu's elder adviser. 'portrait' is an emoji, or an image in public/art written as '/art/<file>.png'. The tutorial runs in order while time stands still (GameState.tutorial); a step is done when its 'done' condition holds: {\"event\": \"gather\" | \"menu\" | \"rehiyon\"} (the player gathered, opened a building's menu, opened the Rehiyon map), {\"built\": \"<building id>\" or [\"<id>\", ...]} (more of that building, or of any of them, than the barangay started with), {\"foraged\": n} (foraged by hand n times), {\"clearing\": true} (a forest tile picked for clearing) or {\"offerAccepted\": true} (a trade offer accepted; the trade step brings one easy offer). \"target\" says what to ring and point at: {\"gather\": \"food\" | \"wood\"}, {\"card\": \"<building id>\" or [...]} (the build card: its tab opens and it scrolls into view), {\"tile\": \"forest\"} (the forest tile nearest the Bahay ng Datu) or {\"offer\": true}. It never asks for Palay. Tips: each line has an id, a trigger id and text in every language. Triggers: dambana (a Babaylan's Hut stands, no Dambana yet), forest-restless (Forest Balance below stage 1), forest-angry (below stage 2), aklat (the first 5 entries aren't found yet), rice-low (Pagkain will run out soon), food-workers, unstaffed, event-typhoon, event-fire, event-sickness, first-offer (one of a new game's first, easy trade offers, not yet accepted: what is traded, its worth in gold, how to Accept or decline), salt-offer (a coastal barangay offers Asin to a barangay with no Asinan), trade-offer (any other offer), refused-raids, raid-warning, blood-debt (the first time a feud with the player begins: someone died in a raid), idle, unlocked, no-path, old-paths, roads, borrowing, rice-full (the Palay store is full), bantayan-shore (the last raid landed where no Bantayan watched, and still none watches any landing point), defense-rework (once, after an old save's Kutas were split into Bantayan and Kuta). Text may use {building}, {neighbor}, {datu}, {seconds}, {direction}, {percent}, {farmers}, {villagers}, {give}, {want} and {gold} where the trigger provides them. A line may set \"max\" (1-3) to be shown fewer times. Add more lines for a trigger and the adviser rotates through them; each line is shown at most 3 times.",
   "name": "Dalisay",
   "title": {
     "en": "Elder adviser to the datu",
@@ -23,13 +23,16 @@
   },
   "tutorial": [
     {
-      "id": "gather",
+      "id": "forage",
       "done": {
-        "event": "gather"
+        "foraged": 3
+      },
+      "target": {
+        "gather": "food"
       },
       "text": {
-        "en": "Welcome, Datu. Our people eat every day: gabi, yams, bananas, fish. Tap Forage or Gather Wood to bring some in.",
-        "fil": "Maligayang pagdating, Datu. Kumakain ang ating mga tao araw-araw: gabi, ube, saging, isda. Pindutin ang Mangalap o Gather Wood para mangalap."
+        "en": "Welcome, Datu. Our people eat every day: gabi, yams, bananas, fish. Tap Forage (it glows) three times to bring food in from the forest and the shore. Time waits while you learn.",
+        "fil": "Maligayang pagdating, Datu. Kumakain ang ating mga tao araw-araw: gabi, ube, saging, isda. Pindutin nang tatlong beses ang Mangalap (ang kumikinang) para mangalap ng pagkain sa gubat at dalampasigan. Naghihintay ang oras habang natututo ka."
       }
     },
     {
@@ -37,39 +40,70 @@
       "done": {
         "built": "bahay-kubo"
       },
+      "target": {
+        "card": "bahay-kubo"
+      },
       "text": {
-        "en": "More homes bring more families. Gather wood, pick the Bahay Kubo below, then tap a glowing tile.",
-        "fil": "Mas maraming bahay, mas maraming pamilya. Mangalap ng kahoy, piliin ang Bahay Kubo sa ibaba, saka pindutin ang tile na may ilaw."
+        "en": "More homes bring more families. Tap the Bahay Kubo card below, then a glowing tile on the map to build it.",
+        "fil": "Mas maraming bahay, mas maraming pamilya. Pindutin ang Bahay Kubo sa ibaba, saka ang kumikinang na tile sa mapa para itayo ito."
       }
     },
     {
       "id": "build-field",
       "done": {
-        "built": "gabihan"
+        "built": [
+          "gabihan",
+          "kaingin"
+        ]
+      },
+      "target": {
+        "card": [
+          "gabihan",
+          "kaingin"
+        ]
       },
       "text": {
-        "en": "Now a Gabihan, a taro patch on wet ground by the river, so food grows without your hands. The gabi keeps in the soil until it's needed.",
-        "fil": "Ngayon, isang Gabihan sa basang lupa sa tabi ng ilog, para may pagkain kahit hindi ka nangangalap. Nananatili ang gabi sa lupa hanggang kailanganin."
+        "en": "Now food that grows on its own: plant a Gabihan (taro on wet ground by the river) or a Kaingin (a swidden plot by the forest). Tap its card, then a tile.",
+        "fil": "Ngayon, pagkaing kusang tumutubo: magtanim ng Gabihan (gabi sa basang lupa sa tabi ng ilog) o Kaingin (taniman sa tabi ng gubat). Pindutin ang card nito, saka ang isang tile."
       }
     },
     {
-      "id": "workers",
+      "id": "build-camp",
       "done": {
-        "event": "menu"
+        "built": "woodcutter-camp"
+      },
+      "target": {
+        "card": "woodcutter-camp"
       },
       "text": {
-        "en": "Healthy villagers take up work on their own. Tap your Gabihan to see who works there.",
-        "fil": "Kusang nagtatrabaho ang malulusog na tao. Pindutin ang iyong Gabihan para makita kung sino ang nagtatrabaho roon."
+        "en": "Houses need wood. Build a Woodcutter Camp near the trees, and the cutters will bring it in.",
+        "fil": "Kailangan ng kahoy ang mga bahay. Magtayo ng Woodcutter Camp malapit sa mga puno, at magdadala ng kahoy ang mga mangangahoy."
       }
     },
     {
-      "id": "rehiyon",
+      "id": "clear-forest",
       "done": {
-        "event": "rehiyon"
+        "clearing": true
+      },
+      "target": {
+        "tile": "forest"
       },
       "text": {
-        "en": "We are not alone on this river. Open the Rehiyon map (🗺️ at the top) to meet our neighbors.",
-        "fil": "Hindi tayo nag-iisa sa ilog na ito. Buksan ang mapa ng Rehiyon (🗺️ sa itaas) para makilala ang ating mga karatig."
+        "en": "The forest gives us land when we clear it. Tap the glowing forest tile, then Clear.",
+        "fil": "Nagbibigay ng lupa ang gubat kapag hinawan natin ito. Pindutin ang kumikinang na tile ng gubat, saka ang Hawanin."
+      }
+    },
+    {
+      "id": "trade",
+      "done": {
+        "offerAccepted": true
+      },
+      "target": {
+        "offer": true
+      },
+      "text": {
+        "en": "A boat from a nearby barangay has come to trade. Open its offer and tap Accept: gold is how we measure value, and each side shows its worth.",
+        "fil": "May bangka mula sa kalapit na barangay na nakikipagpalitan. Buksan ang alok at pindutin ang Tanggapin: ginto ang sukatan ng halaga, at ipinapakita ang halaga ng bawat panig."
       }
     }
   ],

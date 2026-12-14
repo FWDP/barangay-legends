@@ -30,8 +30,9 @@ describe("new game", () => {
     expect(house.type).toBe("bahay-kubo");
     expect(Math.abs(house.x - s.map.plaza.x) + Math.abs(house.y - s.map.plaza.y)).toBe(1);
     expect(tileAt(s.map, house.x, house.y)).toBe("cleared");
-    // Pagkain to eat; Palay (a prestige grain) comes later, from a Palayan.
-    expect(s.resources).toEqual({ food: 40, rice: 0, wood: 0, gold: 0, salt: 0, wine: 0 });
+    // Pagkain to eat and wood for a first house and field (the tutorial's steps); Palay (a
+    // prestige grain) comes later, from a Palayan.
+    expect(s.resources).toEqual({ food: 40, rice: 0, wood: 25, gold: 0, salt: 0, wine: 0 });
     expect(s.foodStore).toEqual({ ground: 0, fresh: 0, live: 0, preserved: 40 });
     expect(housing(s, content)).toBe(5);
   });
@@ -58,7 +59,7 @@ describe("gather", () => {
   it("adds one Pagkain or wood per click without mutating state; Palay isn't gathered", () => {
     const s = newGame(content);
     expect(gather(s, content, "food").resources.food).toBe(41);
-    expect(gather(s, content, "wood").resources.wood).toBe(1);
+    expect(gather(s, content, "wood").resources.wood).toBe(s.resources.wood + 1);
     expect(gather(s, content, "rice")).toBe(s);
     expect(s.resources.food).toBe(40);
   });
@@ -110,7 +111,8 @@ describe("commands", () => {
       ...Array.from({ length: 15 }, (): Command => ({ type: "gather", resource: "wood" })),
       { type: "build", building: "palayan", x: 1, y: 6 },
     ];
-    const s = commands.reduce((st, c) => apply(st, content, c), withState({}));
+    const start = withState({ resources: { food: 40 } });
+    const s = commands.reduce((st, c) => apply(st, content, c), start);
     expect(s.buildings).toContainEqual(expect.objectContaining(at("palayan", 1, 6)));
     expect(s.resources.wood).toBe(0);
   });
@@ -190,7 +192,7 @@ describe("tick", () => {
   });
 
   it("adds production over time", () => {
-    const s = tick(withState({ villagers: 2, buildings: [at("woodcutter-camp", 3, 2)] }), content, 5);
+    const s = tick(withState({ villagers: 2, buildings: [at("woodcutter-camp", 3, 2)], resources: { food: 40 } }), content, 5);
     expect(s.resources.wood).toBeCloseTo(4);
   });
 

@@ -55,11 +55,24 @@ export type TriggerId = (typeof TRIGGERS)[number];
 export const TUTORIAL_EVENTS = ["gather", "menu", "rehiyon"] as const;
 export type TutorialEvent = (typeof TUTORIAL_EVENTS)[number];
 
-export type StepDone = { event: TutorialEvent } | { built: string };
+export type StepDone =
+  | { event: TutorialEvent }
+  /** More of this building (or of any of these) than the barangay started with. */
+  | { built: string | string[] }
+  /** Foraged by hand this many times. */
+  | { foraged: number }
+  /** A forest tile picked for clearing (or already cleared). */
+  | { clearing: true }
+  /** A trade offer accepted. */
+  | { offerAccepted: true };
+
+/** What a tutorial step points at: a Gather button, a build card, a forest tile, the trade offer. */
+export type StepTarget = { gather: "food" | "wood" } | { card: string | string[] } | { tile: "forest" } | { offer: true };
 
 export interface TutorialStep {
   id: string;
   done: StepDone;
+  target?: StepTarget;
   text: Localized;
 }
 
@@ -205,6 +218,7 @@ export const GAME_TEXT = {
   ruler: { label: [], woman: [], man: [], changeOnce: [], changed: [], honorific: ["term"], honorificTip: [] },
   gather: { food: [], foodLabel: ["amount"], wood: [], woodLabel: ["amount"] },
   howToGet: { food: [], rice: [], wood: [], gold: [], salt: [], wine: [], empty: [] },
+  tutorial: { paused: [] },
   persist: { inApp: [], copyLink: [], copied: [], exportHint: [], noStorage: [], broken: [], dismiss: [] },
   pests: { rats: ["amount"], locustComing: ["time"], locust: ["time"], boar: [] },
   stockpile: { label: [], tip: ["cap"], over: ["cap", "percent"], stop: ["stop"], stopLabel: [] },
@@ -341,12 +355,22 @@ export function validateAdvisor(raw: unknown, buildingIds: string[], file = "adv
     unique(s.id, where);
     localized(s.text, `${where}.text`);
     const d = s.done;
+    const ids = (v: unknown) => (Array.isArray(v) ? v : [v]);
     if (isObject(d) && "event" in d) {
       if (!(TUTORIAL_EVENTS as readonly unknown[]).includes(d.event)) throw new Error(`${where}: unknown event "${String(d.event)}"`);
     } else if (isObject(d) && "built" in d) {
-      if (!buildingIds.includes(d.built as string)) throw new Error(`${where}: unknown building "${String(d.built)}"`);
-    } else {
-      throw new Error(`${where}: "done" needs an "event" or a "built" building id`);
+      for (const id of ids(d.built)) if (!buildingIds.includes(id as string)) throw new Error(`${where}: unknown building "${String(id)}"`);
+    } else if (isObject(d) && "foraged" in d) {
+      if (!Number.isInteger(d.foraged) || (d.foraged as number) < 1) throw new Error(`${where}: "foraged" must be a whole number >= 1`);
+    } else if (!(isObject(d) && (d.clearing === true || d.offerAccepted === true))) {
+      throw new Error(`${where}: "done" needs an "event", a "built" building id, "foraged", "clearing" or "offerAccepted"`);
+    }
+    const tg = s.target;
+    if (tg !== undefined) {
+      const ok =
+        isObject(tg) &&
+        ((tg.gather === "food" || tg.gather === "wood") || ("card" in tg && ids(tg.card).every((id) => buildingIds.includes(id as string))) || tg.tile === "forest" || tg.offer === true);
+      if (!ok) throw new Error(`${where}: "target" must be a gather button, a known building card, a forest tile or the offer`);
     }
   });
   if (!Array.isArray(raw.lines)) throw new Error(`${file}: "lines" must be a list`);

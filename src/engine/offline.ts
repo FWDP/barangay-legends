@@ -202,7 +202,8 @@ export function offlineProgress(state: GameState, content: Content, awaySeconds:
     tasks: [],
     news: [],
   };
-  if (seconds < off.minSeconds) return { state, report: { ...report, seconds: 0 } };
+  // During the tutorial time stands still, away too.
+  if (seconds < off.minSeconds || state.tutorial) return { state, report: { ...report, seconds: 0 } };
 
   const start = state.time;
   const end = start + seconds;

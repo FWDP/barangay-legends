@@ -210,3 +210,47 @@ export function stormHitsNeighbors(state: GameState, content: Content, time: num
   );
   return { ...state, region: { ...region, neighbors } };
 }
+
+/**
+ * The tutorial's trade step: the nearest friendly barangay on the home island sends one easy
+ * offer at once (as the first offers of a game are: small, affordable, something useful). With
+ * nothing for an easy offer, a small one for a little of the player's Pagkain or wood. Only
+ * while the tutorial runs and no offer is waiting.
+ */
+export function tutorialOffer(state: GameState, content: Content): GameState {
+  const region = state.region;
+  if (!state.tutorial || !region || region.offer) return state;
+  const o = content.rules.diplomacy.offers;
+  const first = { ...state, stats: { ...state.stats, offersSeen: 0 } };
+  const home = region.neighbors.filter((n) => content.neighbors.find((d) => d.id === n.id)?.home && n.grudge < content.rules.diplomacy.grudge.embargoAt);
+  for (const n of home) {
+    const offer = makeOffer(content, region, n, state.time, first);
+    if (offer) return withOffer(state, offer);
+  }
+  // Their stores are bare: a small gift-like trade for what the player has most of.
+  const n = home[0] ?? region.neighbors[0];
+  const want: Resource = state.resources.food >= state.resources.wood ? "food" : "wood";
+  const amount = Math.floor((state.resources[want] * o.learning.maxSharePercent) / 100);
+  if (!n || amount < 1) return state;
+  const give: Resource = "gold";
+  return withOffer(state, {
+    from: n.id,
+    give: { resource: give, amount: Math.max(1, Math.round((amount * unitValue(content, want)) / unitValue(content, give))) },
+    want: { resource: want, amount },
+    expiresAt: state.time + o.learning.expireSeconds,
+    at: state.time,
+    reason: tradeKind(content, region, n),
+    lesson: "first",
+  });
+}
+
+function withOffer(state: GameState, offer: TradeOffer): GameState {
+  const n = state.region!.neighbors.find((x) => x.id === offer.from);
+  // The goods come from their stores: make sure they have them (a gift from the datu if not).
+  const neighbors = state.region!.neighbors.map((x) =>
+    x.id === offer.from && n && n.state.resources[offer.give.resource] < offer.give.amount
+      ? { ...x, state: { ...x.state, resources: { ...x.state.resources, [offer.give.resource]: offer.give.amount } } }
+      : x,
+  );
+  return { ...state, region: { ...state.region!, neighbors, offer }, stats: { ...state.stats, offersSeen: (state.stats.offersSeen ?? 0) + 1 } };
+}

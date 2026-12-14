@@ -722,7 +722,8 @@ export function VillagerLayer(props: {
           animating = true;
         } else if (offer) {
           const top = fromTop(content, offer.from);
-          const since = s.time - offerSetOut(content, offer);
+          // During the tutorial time stands still: the boat is already at the dock.
+          const since = s.tutorial ? Infinity : s.time - offerSetOut(content, offer);
           const where = boatArriving(path, plaza, top, reducedMotion ? Infinity : since);
           const b0 = boat.current?.from === offer.from && !boat.current.leftAt ? boat.current : null;
           if (b0?.hold && !reducedMotion) {

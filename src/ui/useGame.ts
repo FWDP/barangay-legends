@@ -105,7 +105,8 @@ export function useGame(running = true) {
   /** A fresh barangay with the names the player chose, replacing any save. */
   const startNew = useCallback((names: { name?: string; datu?: string; gender?: Gender }) => {
     clearSave();
-    setState(newGame(content, newSeed(), true, names));
+    // A player's new game starts with the tutorial: time waits while they learn.
+    setState(newGame(content, newSeed(), true, names, { tutorial: true }));
   }, []);
 
   /**

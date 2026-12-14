@@ -360,6 +360,9 @@ const MIGRATIONS: Record<number, (raw: RawSave, content: Content) => RawSave> = 
   // first offers are easy ones, tradeOffers.ts). Both are new and optional, so an older save
   // counts as having seen none (its next offers are the easy ones) and only changes version.
   39: (raw) => ({ ...raw, version: 40 }),
+  // v40 → v41: the first-game tutorial stops time while it runs (GameState.tutorial). Games
+  // already being played aren't in it.
+  40: (raw) => ({ ...raw, version: 41, tutorial: false }),
 };
 
 // ---------- Food (v33 → v34) ----------
@@ -760,6 +763,8 @@ function parseState(data: RawSave, content: Content, isPlayer: boolean, withRegi
   }
   if (finiteNonNeg(data.foundedAt) && data.foundedAt <= state.time) state.foundedAt = data.foundedAt;
   state.devSave = data.devSave === true;
+  // Only the player's barangay follows the tutorial.
+  state.tutorial = isPlayer && data.tutorial === true;
   if (isPlayer) {
     state.expeditions = parseExpeditions(data.expeditions, content);
     const next = Number.isInteger(data.nextExpeditionId) ? (data.nextExpeditionId as number) : 1;

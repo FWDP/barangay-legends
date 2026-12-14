@@ -19,11 +19,11 @@ describe("balance simulation", () => {
   });
 
   it("something new comes every few minutes in the first 30 minutes", () => {
-    // Buildings unlocked, barangay levels and Bahay ng Datu levels. (Nine minutes since level 3
-    // moved to about 15 minutes: rules.kabantugan.)
+    // Buildings unlocked, barangay levels and Bahay ng Datu levels. (Ten minutes since level 3
+    // moved to about 15 minutes and the start has wood for the tutorial: rules.kabantugan.)
     const times = [0, ...run.milestones.filter((m) => m.t <= 30 * 60).map((m) => m.t), 30 * 60];
     expect(times.length).toBeGreaterThanOrEqual(12);
-    for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeLessThanOrEqual(9 * 60);
+    for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeLessThanOrEqual(10 * 60);
   });
 
   it("wood and gold don't run away: at most a little over the stockpile's soft cap", () => {

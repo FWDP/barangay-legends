@@ -119,7 +119,7 @@ describe("the adviser's news", () => {
   });
 
   it("announces a finished task right away, even inside the tip gap", () => {
-    const s = fresh({ time: 10, resources: { rice: 1000, wood: 0, gold: 0, food: 1000, salt: 0, wine: 0 }, villagers: 2 }, ["forage"]);
+    const s = fresh({ time: 10, resources: { rice: 1000, wood: 0, gold: 0, food: 1000, salt: 0, wine: 0 }, villagers: 2 }, ["forage", "first-kubo"]);
     let m = advise(model(s), input(s));
     m = { ...m, session: { ...m.session, lastShownAt: s.time } };
     const done = tick({ ...s, buildings: [...s.buildings, at("gabihan", 1, 1)] }, calm, 1);
